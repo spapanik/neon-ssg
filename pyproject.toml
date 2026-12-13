@@ -31,7 +31,7 @@ dependencies = [
     "jinja2~=3.1",
     "markdown~=3.8",
     "pygments~=2.20",
-    "pymdown-extensions~=11.0",
+    "pymdown-extensions~=12.0",
     "pyutilkit~=0.13",
     "watchfiles~=1.2",
 ]
@@ -55,7 +55,7 @@ dev = [
 lint = [
     "mypy~=2.4",                     # Keep mypy for CI/CD
     "ruff~=0.16",
-    "ty~=0.0.89",
+    "ty~=1.0",
     "types-markdown~=3.8",
     "types-pygments~=2.19",
     { include-group = "test_core" },
