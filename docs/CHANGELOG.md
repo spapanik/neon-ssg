@@ -6,18 +6,28 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
-## [0.2.0]
+## [0.2.0] - 2026-11-26
 
 ### Added
 
 - Preview a site with `ssg serve`, rebuilding on edits and refreshing the browser
   after a successful build. Failed builds leave the last successful preview
   available.
+- Render Mermaid diagrams from fenced Markdown blocks when enabled.
+- Expand and collapse navigation groups without JavaScript.
+- Publish custom CSS, JavaScript and images, including a theme logo and favicon.
+- Configure theme fonts for text and code, with support for local web fonts.
+- Publish the default language under a configured URL prefix and redirect
+  the site root to it.
+- Strip configured ordering markers from Markdown filenames and directories
+  when generating page URLs.
 
 ### Changed
 
 - Use relative directory URLs in generated links, and redirect directory
   requests without a trailing slash in the preview server.
+- Link navigation group titles to their section indexes when the index has
+  no explicit navigation label.
 
 ## [0.1.0]
 
