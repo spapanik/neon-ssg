@@ -1,8 +1,8 @@
 $globals:
   version: "8.1"
   vars:
-    RUNNER: uv run --locked --no-sync
-    FROZEN: --locked
+    RUNNER: uv run
+    FROZEN: --frozen
     UV_GROUPS: --all-groups
 
 build:
@@ -15,6 +15,8 @@ build:
 install:
   phony: true
   keep_ts: true
+  requires:
+    - uv.lock
   commands:
     - uv sync ${FROZEN} ${UV_GROUPS}
 
