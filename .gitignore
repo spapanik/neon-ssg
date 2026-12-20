@@ -9,7 +9,6 @@ __pycache__/
 .yamk/
 dist/
 /site/
-uv.lock
 
 # local dev
 /cookbook.yaml.d/

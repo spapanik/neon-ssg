@@ -64,3 +64,45 @@ def test_worker_dispatches_without_delegation() -> None:
         runpy.run_module("neon_ssg.project_worker", run_name="__main__")
     command.return_value.run.assert_called_once()
     delegate.assert_not_called()
+
+
+def test_init_dispatches_in_current_directory() -> None:
+    with (
+        mock.patch.object(sys, "argv", ["ssg", "init"]),
+        mock.patch.object(neon_ssg.__main__, "initialise") as initialise,
+    ):
+        main()
+    initialise.assert_called_once()
+
+
+def test_wrong_worker_environment_is_rejected() -> None:
+    import pytest  # noqa: PLC0415
+
+    with (
+        mock.patch.object(sys, "argv", ["ssg", "build"]),
+        mock.patch.object(
+            neon_ssg.__main__, "in_project_environment", return_value=False
+        ),
+        pytest.raises(SystemExit, match="1"),
+    ):
+        main(worker=True)
+
+
+def test_unmanaged_locked_command_checks_environment() -> None:
+    with (
+        mock.patch.object(sys, "argv", ["ssg", "build", "--locked"]),
+        mock.patch.object(neon_ssg.__main__, "managed_project", return_value=False),
+        mock.patch.object(neon_ssg.__main__, "check_environment") as check,
+        mock.patch.object(neon_ssg.__main__, "BuildCommand") as command,
+    ):
+        main()
+    check.assert_called_once()
+    command.return_value.run.assert_called_once()
+
+
+def test_project_worker_import_is_inert() -> None:
+    import runpy  # noqa: PLC0415
+
+    with mock.patch.object(neon_ssg.__main__, "main") as command:
+        runpy.run_module("neon_ssg.project_worker")
+    command.assert_not_called()

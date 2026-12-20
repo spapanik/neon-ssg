@@ -579,3 +579,19 @@ def test_unsupported_settings_warn_and_strict_fails(tmp_path: Path) -> None:
         assert "reading.js" not in html
         with pytest.raises(BuildFailedError, match=r"theme\.unknown"):
             BuildCommand(0, strict=True).run()
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        "theme: false",
+        "theme:\n  features: false",
+        "theme:\n  features: [false, search]",
+        "theme:\n  name: other\n  features: [search]\nplugins: {}",
+    ],
+)
+def test_unsupported_or_invalid_config_strict(tmp_path: Path, config: str) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "neon-ssg.yaml").write_text(config, encoding="utf-8")
+    with chdir(tmp_path), pytest.raises(BuildFailedError):
+        BuildCommand(0, strict=True).run()

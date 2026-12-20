@@ -10,13 +10,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 - Initialise site projects and delegate global commands into their locked
   virtual environments, with explicit project directory selection.
-
 - Display site metadata and repository links, generate a static 404 page, and
   publish canonical links and a sitemap when a site URL is configured.
-
 - Copy code blocks and use styled Markdown admonitions, details and tabs.
 - Search documentation locally using a static, language-aware page index.
-
 - Package a responsive neon theme with accessible focus states, typography,
   table styling and syntax highlighting.
 - Follow the system colour scheme and allow readers to choose light, dark or
@@ -28,12 +25,11 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Changed
 
+- Commit the dependency lockfile and use locked synchronisation in CI.
 - Report missing local heading fragments with source and target diagnostics,
   and fail strict builds on these warnings.
-
 - Diagnose unsupported configuration settings, honour supported theme features
   and promote warnings with `ssg build --strict`.
-
 - Publish theme assets under the reserved `_neon/` output directory, using
   relative URLs for nested pages and sites deployed under a subpath.
 - Upgrade PyMdown Extensions to 12, ty to 1.0 and the supported `uv_build`
@@ -42,9 +38,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Fixed
 
+- Reject non-portable, case-insensitive and file/directory output collisions
+  before publication, protecting source and project environment directories.
 - Discard superseded preview failures and report worker startup failures and
   successful-build diagnostics in the terminal.
-
 - Render navigation groups containing only their section index as regular
   links without an expansion control.
 - Validate configured navigation targets even when the documentation tree

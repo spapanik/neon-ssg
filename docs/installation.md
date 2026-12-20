@@ -4,18 +4,17 @@ neon-ssg requires Python 3.11 or newer. Install the published package with
 [uv](https://docs.astral.sh/uv/):
 
 ```console
-$ uv tool install neon-ssg==0.1.0
+$ uv tool install neon-ssg
 ```
 
 Alternatively, install it into a Python environment with pip:
 
 ```console
-$ python -m pip install neon-ssg==0.1.0
+$ python -m pip install neon-ssg
 ```
 
 Run `ssg --version` to check the installation, then see the
-[usage guide](usage/index.md) to build a site. The package must be published
-before these installation commands can fetch version 0.1.0 from PyPI.
+[usage guide](usage/index.md) to build a site.
 
 ## Project environments
 
@@ -33,3 +32,20 @@ is ignored. Run `uv run --locked --no-sync ssg build --locked` for direct
 project execution with an environment consistency check.
 
 Sites without dependency metadata continue using the installed interpreter.
+
+## Locked CI builds
+
+Commit the site's `pyproject.toml`, `uv.lock` and configuration. On a clean
+CI runner with the desired Python version, run:
+
+```sh
+uv sync --locked
+uv run --locked --no-sync ssg build --locked --strict
+```
+
+Publish the configured output directory as static files. The host must serve
+directory index files and redirect directory URLs to their trailing-slash
+forms. Set `site.url` to the public base URL including any subpath.
+
+Output files are checked for portable names, case-insensitive collisions and
+file/directory conflicts before publication.

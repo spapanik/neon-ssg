@@ -5,6 +5,7 @@ import posixpath
 import re
 import shutil
 import tempfile
+import unicodedata
 from dataclasses import replace
 from html import escape
 from html.parser import HTMLParser
@@ -429,6 +430,50 @@ def _check_anchors(
             )
 
 
+def _validate_portable_outputs(paths: list[PurePosixPath]) -> None:
+    files: set[str] = set()
+    directories: dict[str, PurePosixPath] = {}
+    for path in sorted(paths):
+        for part in path.parts:
+            if (
+                part in {".", ".."}
+                or any(
+                    character in '<>:"/\\|?*' or character < "\x20"
+                    for character in part
+                )
+                or part.endswith((".", " "))
+                or part.split(".")[0].upper()
+                in {
+                    "CON",
+                    "PRN",
+                    "AUX",
+                    "NUL",
+                    *(f"COM{number}" for number in range(1, 10)),
+                    *(f"LPT{number}" for number in range(1, 10)),
+                }
+            ):
+                msg = f"Output path is not portable: {path}"
+                raise BuildFailedError(msg)
+        key = unicodedata.normalize("NFC", str(path)).casefold()
+        parents = {
+            unicodedata.normalize("NFC", str(parent)).casefold(): parent
+            for parent in path.parents
+        }
+        if (
+            key in files
+            or key in directories
+            or files.intersection(parents)
+            or any(
+                name in directories and directories[name] != parent
+                for name, parent in parents.items()
+            )
+        ):
+            msg = f"Multiple inputs would produce conflicting output paths: {path}"
+            raise BuildFailedError(msg)
+        files.add(key)
+        directories.update(parents)
+
+
 def build(
     config: Config, data: object, collector: DiagnosticCollector | None = None
 ) -> None:
@@ -441,6 +486,11 @@ def build(
         raise BuildFailedError(msg)
     if output == docs or output in docs.parents or docs in output.parents:
         msg = "The output and documentation directories must not overlap"
+        raise BuildFailedError(msg)
+    if config.resolution_root.is_relative_to(output) or any(
+        part.casefold() in {".venv", ".git"} for part in output.parts
+    ):
+        msg = f"Refusing to replace a project or environment directory: {output}"
         raise BuildFailedError(msg)
     if output.exists() and (
         not output.is_dir()
@@ -456,14 +506,14 @@ def build(
         raise BuildFailedError(msg)
     files = {
         PurePosixPath(p.relative_to(content_root).as_posix()): p
-        for p in sorted(content_root.rglob("*"))
+        for p in sorted(content_root.rglob("*"), key=lambda path: path.as_posix())
         if p.is_file()
         and not any(part.startswith(".") for part in p.relative_to(content_root).parts)
     }
     if translation is not None:
         asset_dir = docs / config.content.assets
         # Assets are shared at the root of the documentation tree.
-        for p in sorted(asset_dir.rglob("*")):
+        for p in sorted(asset_dir.rglob("*"), key=lambda path: path.as_posix()):
             if p.is_file() and not any(
                 part.startswith(".") for part in p.relative_to(docs).parts
             ):
@@ -547,14 +597,13 @@ def build(
     if len(set(published)) != len(published) or PurePosixPath(MARKER) in published:
         msg = "Multiple inputs would produce the same output path"
         raise BuildFailedError(msg)
-    if any(path == THEME_ASSETS or THEME_ASSETS in path.parents for path in published):
+    if any(path.parts[0].casefold() == str(THEME_ASSETS) for path in published):
         msg = f"Output path is reserved for theme assets: {THEME_ASSETS}"
         raise BuildFailedError(msg)
     not_found = _safe_path(str(config.content.not_found))
     if (
         not_found in published
-        or THEME_ASSETS in not_found.parents
-        or not_found == THEME_ASSETS
+        or not_found.parts[0].casefold() == str(THEME_ASSETS)
         or not_found == PurePosixPath(MARKER)
     ):
         msg = f"Output path conflicts with the generated error page: {not_found}"
@@ -563,6 +612,20 @@ def build(
         msg = "Output path conflicts with the generated sitemap: sitemap.xml"
         raise BuildFailedError(msg)
     base_url = config.site.url.rstrip("/") + "/" if config.site.url else None
+    generated = [
+        PurePosixPath(MARKER),
+        not_found,
+        THEME_ASSETS / "search.json",
+        *(THEME_ASSETS / path.name for path in (THEME_ROOT / "assets").iterdir()),
+    ]
+    if base_url:
+        generated.append(PurePosixPath("sitemap.xml"))
+    if translation is not None:
+        if PurePosixPath("index.html") in published:
+            msg = "The default translation redirect conflicts with an output file"
+            raise BuildFailedError(msg)
+        generated.append(PurePosixPath("index.html"))
+    _validate_portable_outputs(published + generated)
     image_paths: dict[str, PurePosixPath] = {}
     for name, value in (("logo", config.theme.logo), ("favicon", config.theme.favicon)):
         if value is not None:
@@ -728,13 +791,14 @@ def build(
                 navigation=Markup(navigation),  # noqa: S704
                 content=Markup(html),  # noqa: S704
             )
-            target.write_text(rendered, encoding="utf-8")
+            target.write_text(rendered, encoding="utf-8", newline="\n")
         _check_anchors(anchors, references, collector)
         if collector.has_errors:
             raise BuildFailedError(collector.render())
         (theme_assets / "search.json").write_text(
             json.dumps(search_index, ensure_ascii=False, sort_keys=True) + "\n",
             encoding="utf-8",
+            newline="\n",
         )
         error_page = staging / not_found
         error_page.parent.mkdir(parents=True, exist_ok=True)
@@ -749,6 +813,7 @@ def build(
             f"Return to {escape(config.site.name)}</a>"
             "</main></body></html>",
             encoding="utf-8",
+            newline="\n",
         )
         if base_url:
             locations = "".join(
@@ -761,12 +826,10 @@ def build(
                 + locations
                 + "</urlset>\n",
                 encoding="utf-8",
+                newline="\n",
             )
         if translation is not None:
             redirect = staging / "index.html"
-            if redirect.exists():
-                msg = "The default translation redirect conflicts with an output file"
-                raise BuildFailedError(msg)
             url = quote(str(translation.link), safe="/") + "/"
             safe_url = escape(url, quote=True)
             redirect.write_text(
@@ -775,8 +838,11 @@ def build(
                 f'<title>Redirecting</title></head><body><a href="{safe_url}">'
                 "Continue to the documentation</a></body></html>",
                 encoding="utf-8",
+                newline="\n",
             )
-        (staging / MARKER).write_text("neon-ssg output\n", encoding="utf-8")
+        (staging / MARKER).write_text(
+            "neon-ssg output\n", encoding="utf-8", newline="\n"
+        )
         previous = Path(tmp) / "previous"
         if output.exists():
             output.rename(previous)

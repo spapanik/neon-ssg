@@ -350,3 +350,70 @@ def test_navigation_fragment_checks_rendered_anchors(
     ) as warnings:
         build(site, config)
     assert len(warnings) == 1
+
+
+@pytest.mark.parametrize(
+    "paths",
+    [
+        ["A/index.html", "a/index.html"],
+        ["A/first.html", "a/second.html"],
+        ["folder", "folder/index.html"],
+        ["aux/index.html"],
+        ["a./index.html"],
+        ["bad:name/index.html"],
+    ],
+)
+def test_portable_output_paths(paths: list[str]) -> None:
+    from neon_ssg.lib.build import _validate_portable_outputs  # noqa: PLC0415
+
+    with pytest.raises(BuildFailedError, match=r"output paths|not portable"):
+        _validate_portable_outputs([PurePosixPath(path) for path in paths])
+
+
+def test_clean_build_bytes_match_preview(site: Config, tmp_path: Path) -> None:
+    from neon_ssg.lib.preview import Preview  # noqa: PLC0415
+
+    docs = tmp_path / "docs"
+    (docs / "index.md").write_text("# Home\n\n[Guide](guide.md)", encoding="utf-8")
+    (docs / "guide.md").write_text("# Guide", encoding="utf-8")
+    build(site, {})
+    output = tmp_path / "site"
+    first = {
+        path.relative_to(output): path.read_bytes()
+        for path in output.rglob("*")
+        if path.is_file()
+    }
+    build(site, {})
+    assert first == {
+        path.relative_to(output): path.read_bytes()
+        for path in output.rglob("*")
+        if path.is_file()
+    }
+    generations = tmp_path / "generations"
+    generations.mkdir()
+    preview = Preview(tmp_path, generations)
+    assert preview.rebuild()
+    assert preview.current is not None
+    assert first == {
+        path.relative_to(preview.current): path.read_bytes()
+        for path in preview.current.rglob("*")
+        if path.is_file()
+    }
+    preview.stop()
+
+
+def test_named_html_anchor(site: Config, tmp_path: Path) -> None:
+    (tmp_path / "docs/index.md").write_text(
+        '<a name="named"></a>\n\n[Named](#named) [Root](/#top) '
+        "[External](//example.com/#top)",
+        encoding="utf-8",
+    )
+    build(site, {}, DiagnosticCollector(strict=True))
+
+
+def test_output_cannot_replace_project_environment(
+    site: Config, tmp_path: Path
+) -> None:
+    config = replace(site, content=replace(site.content, site_root=tmp_path / ".venv"))
+    with pytest.raises(BuildFailedError, match="project or environment directory"):
+        build(config, {})
