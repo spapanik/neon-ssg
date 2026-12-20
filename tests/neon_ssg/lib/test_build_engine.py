@@ -186,10 +186,54 @@ def test_theme_assets_and_page_contents(site: Config, tmp_path: Path) -> None:
         assert (output / "_neon" / asset).is_file()
 
 
+def test_navigation_section_targets() -> None:
+    home = PurePosixPath("index.md")
+    guide = PurePosixPath("nested/café #guide.md")
+    nav = [
+        {"Home": "index.md"},
+        {
+            "Guide": [
+                {"Examples": "nested/caf%C3%A9%20%23guide.md?view=full#examples"},
+                {"Missing section": "nested/café %23guide.md#missing"},
+                {"Guide page": "nested/café %23guide.md"},
+                {"Duplicate": "nested/café %23guide.md"},
+            ],
+        },
+    ]
+    result = _navigation(nav, {home, guide}, home)
+    assert 'href="nested/caf%C3%A9%20%23guide/?view=full#examples"' in result
+    assert 'href="nested/caf%C3%A9%20%23guide/#missing"' in result
+    current = _navigation(nav, {home, guide}, guide)
+    assert "<details open><summary><span>Guide</span></summary>" in current
+    assert 'href="./?view=full#examples" class="current-section"' in current
+    assert current.count('aria-current="page"') == 2
+    assert 'href="../../"' in current
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "%2e%2e/guide.md#top",
+        "https://example.com/guide.md",
+        "//[invalid",
+        "%2Fguide.md",
+        "guide%5Cfile.md",
+    ],
+)
+def test_invalid_navigation_section_target(target: str) -> None:
+    with pytest.raises(BuildFailedError, match="Invalid content path"):
+        _navigation([target], set(), PurePosixPath("index.md"))
+
+
 def test_reserved_theme_output(site: Config, tmp_path: Path) -> None:
     (tmp_path / "docs" / "_neon.md").write_text("# Conflict", encoding="utf-8")
     with pytest.raises(BuildFailedError, match="reserved for theme assets"):
         build(site, {})
+
+
+def test_empty_site_navigation_is_validated(site: Config) -> None:
+    with pytest.raises(BuildFailedError, match="Navigation page not found"):
+        build(site, {"content": {"nav": ["missing.md#section"]}})
 
 
 def test_navigation_target_cannot_be_cleaned_to_empty(site: Config) -> None:

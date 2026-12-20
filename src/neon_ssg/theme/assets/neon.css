@@ -73,6 +73,7 @@ nav ul ul { padding-inline-start: .85rem; border-inline-start: 1px solid var(--b
 nav a, nav summary { display: block; padding: .35rem .5rem; border-radius: var(--radius); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 nav a:hover, nav summary:hover { background: var(--surface-muted); }
 nav a[aria-current="page"] { color: var(--accent); background: var(--accent-surface); font-weight: 700; border-inline-start: 3px solid var(--accent); }
+nav a.current-section { color: var(--accent); }
 nav summary { cursor: pointer; display: list-item; }
 nav summary a { display: inline; padding: .2rem; }
 nav > details > summary { font-weight: 700; color: var(--muted); }

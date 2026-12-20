@@ -42,7 +42,21 @@ content:
         - Home: README.md
         - Guides:
               - Getting started: guides/start.md
+              - Installation: guides/start.md?view=full#installation
 ```
+
+Navigation targets may include a query and a heading fragment. The page path
+is URL-decoded and resolved relative to the documentation directory; the
+query and fragment are preserved in the generated link. Encode reserved
+filename characters such as `#` and `?` as `%23` and `%3F`. Unicode and
+percent-encoded page paths are supported. Absolute paths, external URLs and
+parent-directory traversal are rejected. The page must exist. Fragments are
+passed through, including missing fragments, so authors can link to HTML
+anchors and headings with custom IDs.
+
+Duplicate page links are retained and all links to the current page without
+a fragment receive `aria-current="page"`. Section links to the current page
+are visually distinguished and expand their parent groups.
 
 Markdown links to other Markdown pages are rewritten to their generated HTML
 paths. Missing linked pages and navigation targets fail the build. Other files

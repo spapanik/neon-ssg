@@ -233,6 +233,18 @@ def _safe_path(value: str) -> PurePosixPath:
     return path
 
 
+def _navigation_target(value: str) -> tuple[PurePosixPath, str, str]:
+    try:
+        parts = urlsplit(value)
+    except ValueError as exc:
+        msg = f"Invalid content path: {value!r}"
+        raise BuildFailedError(msg) from exc
+    if parts.scheme or parts.netloc:
+        msg = f"Invalid content path: {value!r}"
+        raise BuildFailedError(msg)
+    return _safe_path(unquote(parts.path)), parts.query, parts.fragment
+
+
 def _navigation(
     entries: object,
     pages: set[PurePosixPath],
@@ -248,7 +260,7 @@ def _navigation(
     for item in entries:
         value: object
         if isinstance(item, str):
-            title, value = PurePosixPath(item).stem, item
+            title, value = _navigation_target(item)[0].stem, item
         elif isinstance(item, dict) and len(item) == 1:
             title, value = next(iter(item.items()))
             if not isinstance(title, str):
@@ -262,23 +274,26 @@ def _navigation(
             # label keeps its own entry and takes precedence over this behaviour.
             index_pages = set(indexes or {})
             explicit = {
-                _safe_path(target)
+                _navigation_target(target)[0]
                 for child in value
                 if isinstance(child, dict) and len(child) == 1
                 for target in child.values()
-                if isinstance(target, str)
+                if isinstance(target, str) and not any(_navigation_target(target)[1:])
             }
             candidates = [
-                _safe_path(child)
+                child
                 for child in value
-                if isinstance(child, str) and _safe_path(child) in index_pages
+                if isinstance(child, str)
+                and _navigation_target(child)[0] in index_pages
+                and not any(_navigation_target(child)[1:])
             ]
             target = next(
                 (
                     candidate
                     for candidate in candidates
                     if not any(
-                        outputs.get(explicit_page) == outputs.get(candidate)
+                        outputs.get(explicit_page)
+                        == outputs.get(_navigation_target(candidate)[0])
                         for explicit_page in explicit
                     )
                 ),
@@ -287,34 +302,52 @@ def _navigation(
             children = value
             label = escape(title)
             if target is not None:
+                index_target = _navigation_target(target)[0]
                 url = escape(
-                    _relative_url(outputs[origin], outputs[target]), quote=True
+                    _relative_url(outputs[origin], outputs[index_target]), quote=True
                 )
                 current = (
-                    ' aria-current="page"' if outputs[origin] == outputs[target] else ""
+                    ' aria-current="page"'
+                    if outputs[origin] == outputs[index_target]
+                    else ""
                 )
                 label = f'<a href="{url}"{current}>{label}</a>'
-                children = [child for child in value if child != str(target)]
+                children = [child for child in value if child != target]
             else:
                 label = f"<span>{label}</span>"
             nested = _navigation(children, pages, origin, outputs, indexes)
             opened = (
                 " open"
-                if 'aria-current="page"' in label or 'aria-current="page"' in nested
+                if 'aria-current="page"' in label
+                or 'aria-current="page"' in nested
+                or 'class="current-section"' in nested
                 else ""
             )
             result.append(
                 f"<li><details{opened}><summary>{label}</summary>{nested}</details></li>"
             )
         elif isinstance(value, str):
-            target = _safe_path(value)
-            if target not in pages:
+            page_target, query, fragment = _navigation_target(value)
+            if page_target not in pages:
                 msg = f"Navigation page not found: {value}"
                 raise BuildFailedError(msg)
-            url = escape(_relative_url(outputs[origin], outputs[target]), quote=True)
-            current = (
-                ' aria-current="page"' if outputs[origin] == outputs[target] else ""
+            url = escape(
+                urlunsplit(
+                    (
+                        "",
+                        "",
+                        _relative_url(outputs[origin], outputs[page_target]),
+                        query,
+                        fragment,
+                    )
+                ),
+                quote=True,
             )
+            current = ""
+            if outputs[origin] == outputs[page_target]:
+                current = (
+                    ' class="current-section"' if fragment else ' aria-current="page"'
+                )
             result.append(f'<li><a href="{url}"{current}>{escape(title)}</a></li>')
         else:
             msg = f"Invalid navigation entry: {item!r}"
@@ -463,7 +496,11 @@ def build(config: Config, data: object) -> None:
         if asset_root / "fonts" in path.parents
         and path.suffix.lower() in {".woff2", ".woff", ".ttf", ".otf"}
     )
-    nav = content.get("nav", [str(path) for path in sorted(pages - skipped)])
+    nav = content.get(
+        "nav", [quote(str(path), safe="/") for path in sorted(pages - skipped)]
+    )
+    if not pages:
+        _navigation(nav, pages, PurePosixPath("index.md"))
     template = Environment(
         loader=FileSystemLoader(THEME_ROOT), autoescape=select_autoescape(default=True)
     ).get_template("page.html")
