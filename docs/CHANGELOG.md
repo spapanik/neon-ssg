@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Added
 
+- Copy code blocks and use styled Markdown admonitions, details and tabs.
 - Search documentation locally using a static, language-aware page index.
 
 - Package a responsive neon theme with accessible focus states, typography,

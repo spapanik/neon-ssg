@@ -293,3 +293,13 @@ static JSON index is generated at `_neon/search.json` and fetched when a reader
 searches. Results link to matching pages, including nested and Unicode URLs.
 The index records each page's language and content kind. Navigation remains
 available when JavaScript or the search index is unavailable.
+
+## Rich Markdown
+
+Fenced code blocks provide a Copy code button when JavaScript is available.
+When clipboard access fails, the code is selected for manual copying.
+Code blocks and tables scroll horizontally on small screens.
+
+The theme styles Python Markdown tables, PyMdown admonitions, collapsible
+details, tabs, task lists and highlighted code in both colour schemes.
+Other built-in extensions retain their normal Markdown output.

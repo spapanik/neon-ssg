@@ -265,3 +265,20 @@ def test_search_index(site: Config, tmp_path: Path) -> None:
     (docs / "nested/café.md").unlink()
     build(site, {})
     assert json.loads(index.read_bytes()) == []
+
+
+def test_rich_markdown(site: Config, tmp_path: Path) -> None:
+    (tmp_path / "docs/index.md").write_text(
+        "# Examples\n\n!!! note\n    A note\n\n??? tip\n    A detail\n\n"
+        '=== "First"\n    First tab\n\n=== "Second"\n    Second tab\n\n'
+        "```python\nprint('hello')\n```\n\n| A | B |\n|---|---|\n| 1 | 2 |",
+        encoding="utf-8",
+    )
+    build(site, {})
+    html = (tmp_path / "site/index.html").read_text(encoding="utf-8")
+    assert 'src="_neon/reading.js"' in html
+    assert 'class="admonition note"' in html
+    assert '<details class="tip">' in html
+    assert 'class="tabbed-set"' in html
+    assert "<table>" in html
+    assert "<pre>" in html
