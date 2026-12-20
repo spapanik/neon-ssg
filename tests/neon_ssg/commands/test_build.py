@@ -104,9 +104,11 @@ def test_configuration_error_and_output_override(tmp_path: Path) -> None:
     assert (tmp_path / "custom" / ".neon-ssg").exists()
 
 
-def test_main_reports_build_failure(capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_reports_build_failure(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
     with (
-        patch("sys.argv", ["ssg", "build"]),
+        patch("sys.argv", ["ssg", "build", "--project-dir", str(tmp_path)]),
         patch("neon_ssg.__main__.BuildCommand", side_effect=BuildFailedError("bad")),
         pytest.raises(SystemExit, match="1"),
     ):
