@@ -32,3 +32,35 @@ def test_serve_is_dispatched(serve_command: mock.MagicMock) -> None:
     )
     assert serve_command.return_value.run.call_count == 1
     assert serve_command.return_value.run.call_args == mock.call()
+
+
+def test_launcher_delegates_from_another_environment() -> None:
+    import pytest  # noqa: PLC0415
+
+    with (
+        mock.patch.object(sys, "argv", ["ssg", "build"]),
+        mock.patch.object(neon_ssg.__main__, "managed_project", return_value=True),
+        mock.patch.object(
+            neon_ssg.__main__, "in_project_environment", return_value=False
+        ),
+        mock.patch.object(neon_ssg.__main__, "delegate", return_value=7) as delegate,
+        pytest.raises(SystemExit, match="7"),
+    ):
+        main()
+    assert delegate.call_args.args[1] == ["build"]
+
+
+def test_worker_dispatches_without_delegation() -> None:
+    import runpy  # noqa: PLC0415
+
+    with (
+        mock.patch.object(sys, "argv", ["ssg", "build"]),
+        mock.patch.object(
+            neon_ssg.__main__, "in_project_environment", return_value=True
+        ),
+        mock.patch.object(neon_ssg.__main__, "BuildCommand") as command,
+        mock.patch.object(neon_ssg.__main__, "delegate") as delegate,
+    ):
+        runpy.run_module("neon_ssg.project_worker", run_name="__main__")
+    command.return_value.run.assert_called_once()
+    delegate.assert_not_called()

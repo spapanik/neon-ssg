@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Added
 
+- Initialise site projects and delegate global commands into their locked
+  virtual environments, with explicit project directory selection.
+
 - Display site metadata and repository links, generate a static 404 page, and
   publish canonical links and a sitemap when a site URL is configured.
 

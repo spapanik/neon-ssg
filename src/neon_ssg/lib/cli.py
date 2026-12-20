@@ -1,6 +1,7 @@
 import sys
 from argparse import ArgumentParser
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
 from neon_ssg.__version__ import __version__
@@ -10,11 +11,13 @@ sys.tracebacklimit = 0
 
 @dataclass(frozen=True, slots=True)
 class CLIArgs:
-    subcommand: Literal["build", "serve"]
+    subcommand: Literal["build", "serve", "init"]
     verbosity: int
     host: str = "127.0.0.1"
     port: int = 8000
     strict: bool = False
+    project_dir: Path | None = None
+    locked: bool = False
 
 
 def parse_args() -> CLIArgs:
@@ -37,7 +40,18 @@ def parse_args() -> CLIArgs:
         help="increase the level of verbosity",
     )
 
+    parent_parser.add_argument(
+        "--project-dir", type=Path, help="site project directory"
+    )
+    parent_parser.add_argument(
+        "--locked",
+        action="store_true",
+        help="require a synchronised locked project environment",
+    )
     subparsers = parser.add_subparsers(dest="subcommand", required=True)
+    subparsers.add_parser(
+        "init", parents=[parent_parser], help="initialise a site project"
+    )
     build_parser = subparsers.add_parser(
         "build", parents=[parent_parser], help="build the static site"
     )
@@ -64,4 +78,6 @@ def parse_args() -> CLIArgs:
         host=getattr(args, "host", "127.0.0.1"),
         port=getattr(args, "port", 8000),
         strict=getattr(args, "strict", False),
+        project_dir=args.project_dir,
+        locked=args.locked,
     )
