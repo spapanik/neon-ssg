@@ -29,7 +29,11 @@ def test_watch_changes_notifies_once_per_relevant_batch(tmp_path: Path) -> None:
         {(Change.modified, str(tmp_path / "uv.lock"))},
     ]
     stop = Event()
+    ready = Event()
     with patch("neon_ssg.lib.watcher.watch", return_value=iter(batches)) as watcher:
-        watch_changes([tmp_path], [], stop, events.append)
-    watcher.assert_called_once_with(str(tmp_path), stop_event=stop)
+        watch_changes([tmp_path], [], stop, events.append, ready)
+    watcher.assert_called_once_with(
+        str(tmp_path), stop_event=stop, yield_on_timeout=True, rust_timeout=100
+    )
+    assert ready.is_set()
     assert events == [False, True]

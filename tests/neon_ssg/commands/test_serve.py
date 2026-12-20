@@ -174,6 +174,7 @@ def test_supervisor_reports_errors_and_dependency_changes() -> None:
         _excluded: object,
         _stop: object,
         notify: Callable[[bool], None],
+        _ready: object,
     ) -> None:
         notify(False)  # noqa: FBT003
 

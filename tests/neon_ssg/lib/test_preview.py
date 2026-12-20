@@ -134,3 +134,37 @@ def test_preview_builds_default_translation(tmp_path: Path) -> None:
     assert "Hello" in (preview.current / "en/index.html").read_text(encoding="utf-8")
     assert 'href="en/"' in (preview.current / "index.html").read_text(encoding="utf-8")
     preview.stop()
+
+
+def test_stale_failure_does_not_replace_diagnostics(tmp_path: Path) -> None:
+    preview = Preview(tmp_path, tmp_path)
+    process = MagicMock(returncode=1)
+
+    def communicate() -> tuple[str, None]:
+        preview.invalidate()
+        return "stale error", None
+
+    process.communicate.side_effect = communicate
+    with patch("neon_ssg.lib.preview.subprocess.Popen", return_value=process):
+        assert not preview.rebuild()
+    assert preview.error is None
+    assert not list(tmp_path.iterdir())
+
+
+def test_worker_start_failure_is_recoverable(tmp_path: Path) -> None:
+    preview = Preview(tmp_path, tmp_path)
+    with patch("neon_ssg.lib.preview.subprocess.Popen", side_effect=OSError("failed")):
+        assert not preview.rebuild()
+    assert preview.error == "Cannot start preview worker: failed"
+    assert not list(tmp_path.iterdir())
+
+
+def test_preview_reports_successful_worker_diagnostics(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    preview = Preview(tmp_path, tmp_path)
+    process = MagicMock(returncode=0)
+    process.communicate.return_value = ("warning\n", None)
+    with patch("neon_ssg.lib.preview.subprocess.Popen", return_value=process):
+        assert preview.rebuild()
+    assert capsys.readouterr().err == "warning\n"

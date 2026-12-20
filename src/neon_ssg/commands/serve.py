@@ -52,6 +52,7 @@ class ServeCommand(BaseCommand):
     def run(self) -> None:
         root = Path.cwd().resolve()
         stop = threading.Event()
+        ready = threading.Event()
         events: queue.Queue[bool] = queue.Queue()
         with tempfile.TemporaryDirectory(prefix="neon-preview-") as tmp:
             preview = Preview(root, Path(tmp))
@@ -62,9 +63,13 @@ class ServeCommand(BaseCommand):
                 preview.invalidate()
                 events.put(dependencies)
 
-            watcher = threading.Thread(
-                target=watch_changes, args=(paths, excluded, stop, notify), daemon=True
-            )
+            def watch() -> None:
+                try:
+                    watch_changes(paths, excluded, stop, notify, ready)
+                finally:
+                    ready.set()
+
+            watcher = threading.Thread(target=watch, daemon=True)
             http = threading.Thread(target=server.serve_forever, daemon=True)
             watcher.start()
             http.start()
@@ -73,6 +78,7 @@ class ServeCommand(BaseCommand):
                     f"Serving on http://{self.host}:{server.server_port}/",
                     is_error=True,
                 ).print()
+                ready.wait()
                 if not preview.rebuild() and preview.error:
                     SGRString(preview.error, is_error=True).print()
                 sync_required = False

@@ -46,15 +46,20 @@ class Preview:
                 shutil.rmtree(generation)
                 return False
             change_number = self.change_number
-            self.process = subprocess.Popen(  # noqa: S603
-                [sys.executable, "-m", "neon_ssg.preview_worker", str(output)],
-                cwd=self.root,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-            )
+            try:
+                self.process = subprocess.Popen(  # noqa: S603
+                    [sys.executable, "-m", "neon_ssg.preview_worker", str(output)],
+                    cwd=self.root,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                )
+            except OSError as exc:
+                self.error = f"Cannot start preview worker: {exc}"
+                shutil.rmtree(generation)
+                return False
             process = self.process
         try:
             result, _ = process.communicate()
@@ -67,13 +72,15 @@ class Preview:
             raise
         with self.lock:
             self.process = None
-            if process.returncode != 0 or self.stopping:
+            if self.stopping or change_number != self.change_number:
+                shutil.rmtree(generation)
+                return False
+            if process.returncode != 0:
                 self.error = result.strip() or "Build failed"
                 shutil.rmtree(generation)
                 return False
-            if change_number != self.change_number:
-                shutil.rmtree(generation)
-                return False
+            if result.strip():
+                sys.stderr.write(result)
             previous = self.current
             self.current = output
             self.error = None

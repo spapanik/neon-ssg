@@ -50,11 +50,15 @@ def watch_changes(
     excluded_roots: Iterable[Path],
     stop: Event,
     notify: Callable[[bool], None],
+    ready: Event,
 ) -> None:
     """Watch inputs until stopped and coalesce each batch into one event."""
     watched = tuple(str(root) for root in roots)
     excluded = tuple(excluded_roots)
-    for changes in watch(*watched, stop_event=stop):
+    for changes in watch(
+        *watched, stop_event=stop, yield_on_timeout=True, rust_timeout=100
+    ):
+        ready.set()
         relevant, dependencies = classify((Path(name) for _, name in changes), excluded)
         if relevant:
             notify(dependencies)

@@ -36,6 +36,9 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Fixed
 
+- Discard superseded preview failures and report worker startup failures and
+  successful-build diagnostics in the terminal.
+
 - Render navigation groups containing only their section index as regular
   links without an expansion control.
 - Validate configured navigation targets even when the documentation tree
