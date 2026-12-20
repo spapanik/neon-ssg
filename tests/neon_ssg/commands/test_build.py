@@ -466,6 +466,7 @@ def test_navigation_collapses_sections_and_expands_current_path(tmp_path: Path) 
     topic = (tmp_path / "site/guide/advanced/topic/index.html").read_text(
         encoding="utf-8"
     )
+    other = (tmp_path / "site/other/index.html").read_text(encoding="utf-8")
     assert '<a href="./" aria-current="page">Home</a>' in home
     assert '<details><summary><a href="guide/">Guide</a></summary>' in home
     assert (
@@ -475,7 +476,9 @@ def test_navigation_collapses_sections_and_expands_current_path(tmp_path: Path) 
     assert '<details open><summary><a href="../../">Guide</a></summary>' in topic
     assert "<details open><summary><span>Advanced</span></summary>" in topic
     assert '<a href="./" aria-current="page">Topic</a>' in topic
-    assert '<details><summary><a href="../../../other/">Other</a></summary>' in topic
+    assert '<li><a href="other/">Other</a></li>' in home
+    assert '<li><a href="../../../other/">Other</a></li>' in topic
+    assert '<li><a href="./" aria-current="page">Other</a></li>' in other
 
 
 def test_mermaid_is_opt_in_and_leaves_other_code_blocks_alone(tmp_path: Path) -> None:

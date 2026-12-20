@@ -315,6 +315,9 @@ def _navigation(
                 children = [child for child in value if child != target]
             else:
                 label = f"<span>{label}</span>"
+            if not children:
+                result.append(f"<li>{label}</li>")
+                continue
             nested = _navigation(children, pages, origin, outputs, indexes)
             opened = (
                 " open"

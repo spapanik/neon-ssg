@@ -127,6 +127,7 @@ continue to use the original source paths.
 
 In a navigation group, an unlabelled entry pointing to a directory index makes
 the group title a link to that page and is removed from the group's children.
+If the index is the group's only entry, the title appears as a regular link.
 For example, `Phonology: [01-phonology/00-index.md, ...]` links the Phonology
 heading when the configured path cleanup identifies that file as an index. An
 explicitly labelled entry such as `Overview: 01-phonology/00-index.md` remains
