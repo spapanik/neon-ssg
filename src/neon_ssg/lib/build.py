@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import markdown
-from jinja2 import Environment, select_autoescape
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown.extensions import Extension
 from markdown.treeprocessors import Treeprocessor
 from markupsafe import Markup
@@ -24,59 +24,8 @@ if TYPE_CHECKING:
     from neon_ssg.lib.config import Config
 
 MARKER = ".neon-ssg"
-TEMPLATE = """<!doctype html>
-<html lang="{{ language }}">
-<head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title }}
-· {{ site_name }}</title>
-<style>{{ font_css }}
-body{font-size:16px;line-height:1.6;margin:0;color:#202334}
-header{background:#252044;color:white;padding:1rem 2rem;font-weight:bold;
-display:flex;align-items:center;gap:.75rem}
-header img{max-height:2.5rem;width:auto}
-.layout{display:flex;gap:2rem;max-width:80rem;margin:auto;padding:2rem}
-nav{flex:0 0 15rem;align-self:flex-start;color:inherit;
- padding:1.25rem;font-size:.95rem}
-nav .nav-title{color:#656778;font-weight:700;padding:.35rem .6rem;margin-bottom:.4rem}
-nav ul{list-style:none;margin:0;padding:0}
-nav ul ul{padding-left:1rem}
-nav li{margin:.1rem 0}
-nav a,nav summary{color:inherit;text-decoration:none}
-nav a{display:block;padding:.45rem .6rem;border-radius:.3rem}
-nav a:hover,nav summary:hover{color:#402b78;background:#f3f2f8}
-nav a[aria-current="page"]{color:#6142a6;font-weight:600}
-nav summary{display:flex;align-items:center;justify-content:space-between;
- gap:.4rem;cursor:pointer;border-radius:.3rem;list-style:none;min-height:2.2rem}
-nav summary::-webkit-details-marker{display:none}
-nav summary::after{content:"";width:.45rem;height:.45rem;margin-right:.75rem;
- border-right:2px solid currentColor;border-bottom:2px solid currentColor;
- transform:rotate(-45deg);flex:none}
-nav details[open]>summary::after{transform:rotate(45deg)}
-nav summary>span{padding:.45rem .6rem}
-nav summary>a{flex:1;min-width:0}
-nav a:focus-visible,nav summary:focus-visible{outline:2px solid #6142a6;
- outline-offset:2px}
-a{color:#6142a6}
-main{min-width:0;max-width:55rem}
-pre{overflow:auto;background:#f3f2f8;padding:1rem}
-img{max-width:100%}
-@media(max-width:700px){.layout{display:block}}</style>
-{% if favicon %}<link rel="icon" href="{{ favicon }}">
-{% endif %}{% for css in stylesheets %}<link rel="stylesheet" href="{{ css }}">
-{% endfor %}{% for js in scripts %}<script defer src="{{ js }}"></script>
-{% endfor %}{% if mermaid %}<script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
-mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
-</script>
-{% endif %}</head>
-<body><header>
-{% if logo %}<img src="{{ logo }}" alt="">{% endif %}{{ site_name }}</header>
-<div class="layout">
-<nav aria-label="Site navigation"><div class="nav-title">{{ site_name }}</div>
-{{ navigation }}</nav>
-<main>{{ content }}</main></div></body></html>
-"""
+THEME_ROOT = Path(__file__).resolve().parent.parent / "theme"
+THEME_ASSETS = PurePosixPath("_neon")
 
 
 def _clean_component(
@@ -487,6 +436,9 @@ def build(config: Config, data: object) -> None:
     if len(set(published)) != len(published) or PurePosixPath(MARKER) in published:
         msg = "Multiple inputs would produce the same output path"
         raise BuildFailedError(msg)
+    if any(path == THEME_ASSETS or THEME_ASSETS in path.parents for path in published):
+        msg = f"Output path is reserved for theme assets: {THEME_ASSETS}"
+        raise BuildFailedError(msg)
     image_paths: dict[str, PurePosixPath] = {}
     for name, value in (("logo", config.theme.logo), ("favicon", config.theme.favicon)):
         if value is not None:
@@ -512,13 +464,15 @@ def build(config: Config, data: object) -> None:
         and path.suffix.lower() in {".woff2", ".woff", ".ttf", ".otf"}
     )
     nav = content.get("nav", [str(path) for path in sorted(pages - skipped)])
-    template = Environment(autoescape=select_autoescape(default=True)).from_string(
-        TEMPLATE
-    )
+    template = Environment(
+        loader=FileSystemLoader(THEME_ROOT), autoescape=select_autoescape(default=True)
+    ).get_template("page.html")
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".neon-build-", dir=output.parent) as tmp:
         staging = Path(tmp) / "site"
         staging.mkdir()
+        theme_assets = staging / THEME_ASSETS
+        shutil.copytree(THEME_ROOT / "assets", theme_assets)
         for path, source in files.items():
             if path in skipped:
                 continue
@@ -559,6 +513,10 @@ def build(config: Config, data: object) -> None:
             )
             rendered = template.render(
                 title=title,
+                theme_url=quote(
+                    posixpath.relpath(str(THEME_ASSETS), str(outputs[path].parent)),
+                    safe="/",
+                ),
                 mermaid=config.markdown.mermaid and '<div class="mermaid">' in html,
                 font_css=Markup(  # noqa: S704
                     _font_css(

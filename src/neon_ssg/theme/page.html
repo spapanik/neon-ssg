@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · {{ site_name }}</title>
+<link rel="stylesheet" href="{{ theme_url }}/neon.css">
+<link rel="stylesheet" href="{{ theme_url }}/syntax.css">
+<style>{{ font_css }}</style>
+{% if favicon %}<link rel="icon" href="{{ favicon }}">
+{% endif %}{% for css in stylesheets %}<link rel="stylesheet" href="{{ css }}">
+{% endfor %}{% for js in scripts %}<script defer src="{{ js }}"></script>
+{% endfor %}{% if mermaid %}<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
+</script>
+{% endif %}</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="site-header">
+  <div class="brand">{% if logo %}<img src="{{ logo }}" alt="">{% endif %}{{ site_name }}</div>
+</header>
+<div class="layout">
+  <nav class="site-nav" aria-label="Site navigation">
+    {{ navigation }}
+  </nav>
+  <main id="main-content" tabindex="-1">{{ content }}</main>
+</div>
+</body>
+</html>

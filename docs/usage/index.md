@@ -29,7 +29,8 @@ Markdown paths relative to the documentation directory; groups can be nested.
 If navigation is omitted, all Markdown pages are listed in path order.
 Navigation groups can be expanded and collapsed without JavaScript. The
 current page is highlighted and its parent groups start expanded; other groups
-start collapsed. Use the chevron to expand a group whose title is also a link.
+start collapsed. Use the disclosure marker to expand a group whose title is
+also a link.
 
 ```yaml
 site:
@@ -245,3 +246,13 @@ and JavaScript to see rendered diagrams. The diagram source remains visible if
 the script cannot load. Other pages do not load Mermaid. Mermaid runs in its
 strict security mode, which disables diagram click actions and encodes HTML in
 labels.
+
+
+## Neon appearance
+
+The packaged neon theme provides responsive navigation, readable prose, tables,
+images and highlighted code. It copies its
+styles into the generated `_neon/` directory. This
+directory is reserved for the theme. Asset URLs are relative to each page and
+work when the site is deployed under a subpath.
+

@@ -148,3 +148,38 @@ def test_first_publish_failure(site: Config) -> None:
         pytest.raises(OSError, match="publish"),
     ):
         build(site, {})
+
+
+def test_theme_assets(site: Config, tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    (docs / "nested").mkdir()
+    (docs / "index.md").write_text("No headings here.", encoding="utf-8")
+    (docs / "nested" / "café.md").write_text(
+        "# Café\n\n## Examples\n\n### Details\n\n## Examples\n\n"
+        "## Custom {#custom}\n\n```python\nprint('hello')\n```",
+        encoding="utf-8",
+    )
+    build(site, {})
+    output = tmp_path / "site"
+    home = (output / "index.html").read_text(encoding="utf-8")
+    guide = (output / "nested/café/index.html").read_text(encoding="utf-8")
+    assert 'href="nested/caf%C3%A9/"' in home
+    assert 'href="../../_neon/neon.css"' in guide
+    assert 'href="../../_neon/syntax.css"' in guide
+    assert 'aria-label="Site navigation"' in guide
+    assert "__neon/status" not in guide
+    for asset in ("neon.css", "syntax.css"):
+        assert (output / "_neon" / asset).is_file()
+
+
+def test_reserved_theme_output(site: Config, tmp_path: Path) -> None:
+    (tmp_path / "docs" / "_neon.md").write_text("# Conflict", encoding="utf-8")
+    with pytest.raises(BuildFailedError, match="reserved for theme assets"):
+        build(site, {})
+
+
+def test_navigation_target_cannot_be_cleaned_to_empty(site: Config) -> None:
+    (site.content.docs_root / "guide.md").write_text("# Guide", encoding="utf-8")
+    config = replace(site, content=replace(site.content, remove_prefix="guide"))
+    with pytest.raises(BuildFailedError, match="Invalid output path component"):
+        build(config, {})

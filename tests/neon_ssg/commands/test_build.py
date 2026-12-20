@@ -334,7 +334,8 @@ def test_default_translation_builds_prefixed_urls(tmp_path: Path) -> None:
     (docs / "assets/img/logo.svg").write_text("logo", encoding="utf-8")
     (docs / "assets/css/custom.css").write_text("body {}", encoding="utf-8")
     (docs / "en-gb/index.md").write_text(
-        "# Home\n\n[Guide](guide/index.md)\n\n![Logo](../assets/img/logo.svg)",
+        "# Home\n\n[Guide](guide/index.md)\n\n![Logo](../assets/img/logo.svg)\n"
+        "![External asset](../missing.png)",
         encoding="utf-8",
     )
     (docs / "en-gb/guide/index.md").write_text(
@@ -358,6 +359,9 @@ def test_default_translation_builds_prefixed_urls(tmp_path: Path) -> None:
     assert 'href="../">Home</a>' in guide
     assert 'src="../assets/img/logo.svg"' in home
     assert 'href="../assets/css/custom.css"' in home
+    assert 'href="../_neon/neon.css"' in home
+    assert 'href="../../_neon/neon.css"' in guide
+    assert 'src="../missing.png"' in home
     assert 'src="../../assets/img/logo.svg"' in guide
     assert "url=en/" in redirect
     assert not (tmp_path / "site/fr").exists()
@@ -402,6 +406,7 @@ def test_configurable_fonts_load_local_files_and_system_names(tmp_path: Path) ->
     (docs / "assets/fonts/ComicSans-Regular.woff2").write_bytes(b"font")
     (docs / "assets/fonts/ComicSans-Bold.woff2").write_bytes(b"font")
     (docs / "assets/fonts/Other-Regular.woff2").write_bytes(b"font")
+    (docs / "assets/fonts/ComicSans-Unknown.woff2").write_bytes(b"font")
     (tmp_path / "neon-ssg.yaml").write_text(
         "theme:\n  text: Times New Roman\n  code: Comic Sans\n", encoding="utf-8"
     )
@@ -415,6 +420,7 @@ def test_configurable_fonts_load_local_files_and_system_names(tmp_path: Path) ->
     assert 'url("../assets/fonts/ComicSans-Bold.woff2")' in guide
     assert "font-weight:700;font-style:normal" in guide
     assert "Other-Regular" not in home
+    assert "ComicSans-Unknown" not in home
 
 
 def test_default_fonts_and_safe_css_escaping(tmp_path: Path) -> None:
@@ -498,3 +504,55 @@ def test_mermaid_is_opt_in_and_leaves_other_code_blocks_alone(tmp_path: Path) ->
     assert "<pre" in home
     assert "hello" in home
     assert "mermaid.esm.min.mjs" not in plain
+
+
+@pytest.mark.parametrize(
+    ("translations", "message"),
+    [
+        ("[]", "'translations' must be a mapping"),
+        ("{}", "'translations.default' must contain exactly one entry"),
+        ("{default: []}", "'translations.default' must contain exactly one entry"),
+        (
+            "{default: [English]}",
+            "'translations.default' must contain exactly one entry",
+        ),
+    ],
+)
+def test_invalid_translation_structure(
+    tmp_path: Path, translations: str, message: str
+) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "neon-ssg.yaml").write_text(
+        f"translations: {translations}\n", encoding="utf-8"
+    )
+    with chdir(tmp_path), pytest.raises(BuildFailedError, match=message):
+        BuildCommand(0).run()
+
+
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        ([], "Default translation directory not found"),
+        (
+            ["en/assets/img/logo.png", "assets/img/logo.png"],
+            "Shared asset conflicts with translation content",
+        ),
+        (["en/index.html"], "redirect conflicts with an output file"),
+    ],
+)
+def test_translated_theme_output_paths(
+    tmp_path: Path, files: list[str], message: str
+) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    for filename in files:
+        path = docs / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("asset", encoding="utf-8")
+    (tmp_path / "neon-ssg.yaml").write_text(
+        "translations:\n  default:\n    - name: English\n"
+        "      link: en/\n      lang: en\n",
+        encoding="utf-8",
+    )
+    with chdir(tmp_path), pytest.raises(BuildFailedError, match=message):
+        BuildCommand(0).run()
