@@ -264,3 +264,9 @@ header control when JavaScript is available. Explicit choices are stored in
 the browser's local storage and applied before the theme styles load.
 If storage is unavailable, the selection applies for the current page.
 
+Pages with Markdown headings include an On this page navigation landmark
+with a hierarchical list of links to those headings. It uses the same heading
+IDs as Python Markdown's built-in table of contents extension, including
+unique IDs for repeated headings and explicit IDs set with attribute lists.
+The list can be collapsed and moves above the article on narrower screens.
+Pages without headings omit this navigation.

@@ -150,7 +150,7 @@ def test_first_publish_failure(site: Config) -> None:
         build(site, {})
 
 
-def test_theme_assets(site: Config, tmp_path: Path) -> None:
+def test_theme_assets_and_page_contents(site: Config, tmp_path: Path) -> None:
     docs = tmp_path / "docs"
     (docs / "nested").mkdir()
     (docs / "index.md").write_text("No headings here.", encoding="utf-8")
@@ -163,6 +163,17 @@ def test_theme_assets(site: Config, tmp_path: Path) -> None:
     output = tmp_path / "site"
     home = (output / "index.html").read_text(encoding="utf-8")
     guide = (output / "nested/café/index.html").read_text(encoding="utf-8")
+    assert 'aria-label="On this page"' not in home
+    assert 'aria-label="On this page"' in guide
+    assert 'href="#examples"' in guide
+    assert 'href="#examples_1"' in guide
+    assert 'id="examples_1"' in guide
+    assert 'href="#custom"' in guide
+    assert 'id="custom"' in guide
+    assert 'href="#cafe"' in guide
+    assert 'id="cafe"' in guide
+    assert '<li><a href="#examples">Examples</a><ul>' in guide
+    assert 'href="#details"' in guide
     assert 'href="nested/caf%C3%A9/"' in home
     assert 'href="../../_neon/neon.css"' in guide
     assert 'href="../../_neon/syntax.css"' in guide

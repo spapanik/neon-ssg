@@ -35,6 +35,14 @@ mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
       {{ navigation }}
     </details>
   </nav>
+  {% if toc %}
+  <nav class="page-toc" aria-label="On this page">
+    <details open>
+      <summary>On this page</summary>
+      {{ toc }}
+    </details>
+  </nav>
+  {% endif %}
   <main id="main-content" tabindex="-1">{{ content }}</main>
 </div>
 </body>

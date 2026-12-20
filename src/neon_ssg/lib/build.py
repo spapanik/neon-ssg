@@ -517,6 +517,9 @@ def build(config: Config, data: object) -> None:
                     posixpath.relpath(str(THEME_ASSETS), str(outputs[path].parent)),
                     safe="/",
                 ),
+                toc=Markup(getattr(converter, "toc", ""))  # noqa: S704
+                if getattr(converter, "toc_tokens", [])
+                else "",
                 mermaid=config.markdown.mermaid and '<div class="mermaid">' in html,
                 font_css=Markup(  # noqa: S704
                     _font_css(
