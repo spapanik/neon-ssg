@@ -5,7 +5,9 @@ import posixpath
 import re
 import shutil
 import tempfile
+from dataclasses import replace
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
@@ -17,6 +19,12 @@ from markdown.treeprocessors import Treeprocessor
 from markupsafe import Markup
 from pymdownx.superfences import fence_div_format
 
+from neon_ssg.lib.diagnostics import (
+    DiagnosticCode,
+    DiagnosticCollector,
+    Severity,
+    diagnostic,
+)
 from neon_ssg.lib.exceptions import BuildFailedError
 
 if TYPE_CHECKING:
@@ -167,9 +175,14 @@ class _Links(Treeprocessor):
                 )
                 if self.asset_root in shared.parents and shared in self.outputs:
                     path = shared
-            if path not in self.outputs and parts.path.lower().endswith(".md"):
-                msg = f"{self.origin}: linked page not found: {parts.path}"
-                raise BuildFailedError(msg)
+            if path not in self.outputs and unquote(parts.path).lower().endswith(".md"):
+                entry = diagnostic(
+                    DiagnosticCode.BROKEN_LINK,
+                    f"linked page not found: {href}",
+                    source=self.origin,
+                    hint="Check the Markdown path relative to this page.",
+                )
+                raise BuildFailedError(entry.render())
             if path not in self.outputs:
                 continue
             target = self.outputs[path]
@@ -333,7 +346,7 @@ def _navigation(
         elif isinstance(value, str):
             page_target, query, fragment = _navigation_target(value)
             if page_target not in pages:
-                msg = f"Navigation page not found: {value}"
+                msg = f"content.nav: Navigation page not found: {value}"
                 raise BuildFailedError(msg)
             url = escape(
                 urlunsplit(
@@ -359,7 +372,68 @@ def _navigation(
     return "<ul>" + "".join(result) + "</ul>"
 
 
-def build(config: Config, data: object) -> None:
+class _Anchors(HTMLParser):
+    def __init__(self, html: str) -> None:
+        super().__init__()
+        self.ids: set[str] = set()
+        self.links: list[str] = []
+        self.feed(html)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        if identifier := attributes.get("id"):
+            self.ids.add(identifier)
+        if tag == "a":
+            if name := attributes.get("name"):
+                self.ids.add(name)
+            if href := attributes.get("href"):
+                self.links.append(href)
+
+
+def _check_anchors(
+    pages: dict[PurePosixPath, _Anchors],
+    references: list[tuple[PurePosixPath, PurePosixPath, str]],
+    collector: DiagnosticCollector,
+) -> None:
+    seen: set[tuple[PurePosixPath, PurePosixPath, str]] = set()
+    for source, origin, href in references:
+        parts = urlsplit(href)
+        if (
+            parts.scheme
+            or parts.netloc
+            or parts.path.startswith("/")
+            or not parts.fragment
+        ):
+            continue
+        path = (
+            PurePosixPath(posixpath.normpath(str(origin.parent / unquote(parts.path))))
+            if parts.path
+            else origin
+        )
+        if parts.path.endswith("/"):
+            path /= "index.html"
+        fragment = unquote(parts.fragment)
+        key = (source, path, fragment)
+        if path in pages and fragment not in pages[path].ids and key not in seen:
+            seen.add(key)
+            collector.add(
+                replace(
+                    diagnostic(
+                        DiagnosticCode.BROKEN_ANCHOR,
+                        f"Heading or anchor not found: {path}#{fragment}",
+                        source=source,
+                        hint="Check the rendered heading ID or add an explicit anchor.",
+                    ),
+                    severity=Severity.WARNING,
+                )
+            )
+
+
+def build(
+    config: Config, data: object, collector: DiagnosticCollector | None = None
+) -> None:
+    if collector is None:
+        collector = DiagnosticCollector()
     docs = config.content.docs_root.resolve()
     output = config.content.site_root.resolve()
     if not docs.is_dir():
@@ -528,6 +602,8 @@ def build(config: Config, data: object) -> None:
         theme_assets = staging / THEME_ASSETS
         shutil.copytree(THEME_ROOT / "assets", theme_assets)
         search_index: list[dict[str, str]] = []
+        anchors: dict[PurePosixPath, _Anchors] = {}
+        references: list[tuple[PurePosixPath, PurePosixPath, str]] = []
         for path, source in files.items():
             if path in skipped:
                 continue
@@ -574,6 +650,21 @@ def build(config: Config, data: object) -> None:
                     "lang": translation.lang if translation else config.i18n.default,
                     "kind": "page",
                 }
+            )
+            navigation = _navigation(
+                nav,
+                pages,
+                path,
+                outputs,
+                indexes if "nav.index_pages" in config.theme.features else {},
+            )
+            anchors[outputs[path]] = _Anchors(html)
+            references.extend(
+                (path, outputs[path], href) for href in anchors[outputs[path]].links
+            )
+            references.extend(
+                (PurePosixPath(config.config_stem.as_posix()), outputs[path], href)
+                for href in _Anchors(navigation).links
             )
             rendered = template.render(
                 title=title,
@@ -634,18 +725,13 @@ def build(config: Config, data: object) -> None:
                     )
                     for asset in scripts
                 ],
-                navigation=Markup(  # noqa: S704
-                    _navigation(
-                        nav,
-                        pages,
-                        path,
-                        outputs,
-                        indexes if "nav.index_pages" in config.theme.features else {},
-                    )
-                ),
+                navigation=Markup(navigation),  # noqa: S704
                 content=Markup(html),  # noqa: S704
             )
             target.write_text(rendered, encoding="utf-8")
+        _check_anchors(anchors, references, collector)
+        if collector.has_errors:
+            raise BuildFailedError(collector.render())
         (theme_assets / "search.json").write_text(
             json.dumps(search_index, ensure_ascii=False, sort_keys=True) + "\n",
             encoding="utf-8",

@@ -35,4 +35,4 @@ class BuildCommand(BaseCommand):
             config = replace(
                 config, content=replace(config.content, site_root=self.site_root)
             )
-        build(config, source.parser.data)
+        build(config, source.parser.data, collector)

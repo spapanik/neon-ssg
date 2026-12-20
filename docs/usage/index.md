@@ -347,3 +347,12 @@ failures, with error diagnostics displayed in the browser and terminal.
 Restart the preview after changing the watched directory layout. Changes
 to `pyproject.toml` or `uv.lock` require explicit environment synchronisation
 and a restart.
+
+## Link diagnostics
+
+Missing local Markdown pages and navigation targets fail a build.
+Links to known rendered pages are checked for missing heading or HTML
+anchor IDs, including URL-encoded fragments and links on the same page.
+Missing fragments generate warnings and are preserved in output. With
+`ssg build --strict`, these warnings fail publication. External URLs,
+unresolved assets and root-relative links are left to the host.

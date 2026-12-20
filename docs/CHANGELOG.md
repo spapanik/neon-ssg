@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Changed
 
+- Report missing local heading fragments with source and target diagnostics,
+  and fail strict builds on these warnings.
+
 - Diagnose unsupported configuration settings, honour supported theme features
   and promote warnings with `ssg build --strict`.
 

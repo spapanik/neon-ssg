@@ -320,3 +320,33 @@ def test_generated_metadata_path_collision(
     config = replace(site, site=replace(site.site, url="https://example.com/"))
     with pytest.raises(BuildFailedError, match="Output path conflicts"):
         build(config, {})
+
+
+def test_missing_fragment_diagnostics(site: Config, tmp_path: Path) -> None:
+    from neon_ssg.lib.diagnostics import NeonSSGWarning  # noqa: PLC0415
+
+    (tmp_path / "docs/index.md").write_text(
+        "# Home\n\n[Valid](#home) [Bad](#missing) [External](https://example.com/#none)",
+        encoding="utf-8",
+    )
+    with pytest.warns(NeonSSGWarning, match="index.md.*broken-anchor.*missing"):
+        build(site, {})
+    with pytest.raises(BuildFailedError, match="broken-anchor"):
+        build(site, {}, DiagnosticCollector(strict=True))
+    assert (tmp_path / "site/index.html").exists()
+
+
+def test_navigation_fragment_checks_rendered_anchors(
+    site: Config, tmp_path: Path
+) -> None:
+    from neon_ssg.lib.diagnostics import NeonSSGWarning  # noqa: PLC0415
+
+    docs = tmp_path / "docs"
+    (docs / "index.md").write_text("# Home", encoding="utf-8")
+    (docs / "guide.md").write_text('# Guide\n\n<a id="café"></a>', encoding="utf-8")
+    config = {"content": {"nav": ["guide.md#caf%C3%A9", "guide.md?view=full#absent"]}}
+    with pytest.warns(
+        NeonSSGWarning, match=r"neon-ssg\.yaml.*broken-anchor.*absent"
+    ) as warnings:
+        build(site, config)
+    assert len(warnings) == 1
