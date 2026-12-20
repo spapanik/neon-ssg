@@ -169,6 +169,7 @@ def test_theme_assets(site: Config, tmp_path: Path) -> None:
     assert 'src="../../_neon/appearance.js"' in guide
     assert 'id="neon-appearance"' in guide
     assert 'aria-label="Site navigation"' in guide
+    assert 'class="nav-menu" open' in guide
     assert "__neon/status" not in guide
     for asset in ("neon.css", "syntax.css", "appearance.js"):
         assert (output / "_neon" / asset).is_file()

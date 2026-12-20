@@ -8,8 +8,9 @@ const script = fs.readFileSync(
     path.join(__dirname, "../../src/neon_ssg/theme/assets/appearance.js"), "utf8"
 );
 
-function load(storage) {
+function load(storage, narrow = false) {
     const dataset = {};
+    const menu = { open: true };
     const control = {
         parentElement: { hidden: true },
         addEventListener(event, listener) { this[event] = listener; },
@@ -17,13 +18,15 @@ function load(storage) {
     let ready;
     vm.runInNewContext(script, {
         localStorage: storage,
+        window: { matchMedia: () => ({ matches: narrow }) },
         document: {
             documentElement: { dataset },
             addEventListener(event, listener) { ready = listener; },
             getElementById: () => control,
+            querySelector: () => menu,
         },
     });
-    return { dataset, control, ready };
+    return { dataset, menu, control, ready };
 }
 
 test("system default, switching, and persisted choice on a second page", () => {
@@ -42,10 +45,11 @@ test("system default, switching, and persisted choice on a second page", () => {
     assert.equal(first.dataset.theme, "dark");
     assert.equal(saved, "dark");
 
-    const second = load(storage);
+    const second = load(storage, true);
     assert.equal(second.dataset.theme, "dark");
     second.ready();
     assert.equal(second.control.value, "dark");
+    assert.equal(second.menu.open, false);
     second.control.value = "light";
     second.control.change();
     assert.equal(second.dataset.theme, "light");

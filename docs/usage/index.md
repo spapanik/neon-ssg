@@ -30,7 +30,9 @@ If navigation is omitted, all Markdown pages are listed in path order.
 Navigation groups can be expanded and collapsed without JavaScript. The
 current page is highlighted and its parent groups start expanded; other groups
 start collapsed. Use the disclosure marker to expand a group whose title is
-also a link.
+also a link. The Browse documentation control collapses the entire menu. On
+narrow screens it starts collapsed when JavaScript is available. Without
+JavaScript, the menu starts expanded and all disclosure controls still work.
 
 ```yaml
 site:

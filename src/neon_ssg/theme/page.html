@@ -30,7 +30,10 @@ mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
 </header>
 <div class="layout">
   <nav class="site-nav" aria-label="Site navigation">
-    {{ navigation }}
+    <details class="nav-menu" open>
+      <summary>Browse documentation</summary>
+      {{ navigation }}
+    </details>
   </nav>
   <main id="main-content" tabindex="-1">{{ content }}</main>
 </div>

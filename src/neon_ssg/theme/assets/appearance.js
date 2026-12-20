@@ -31,5 +31,8 @@
             }
         });
         control.parentElement.hidden = false;
+        if (window.matchMedia("(max-width: 48rem)").matches) {
+            document.querySelector(".nav-menu").open = false;
+        }
     });
 })();
