@@ -14,7 +14,11 @@ if TYPE_CHECKING:
 
 def test_classify_ignores_excluded_paths(tmp_path: Path) -> None:
     excluded = tmp_path / "output"
-    paths = [tmp_path / ".git" / "config", excluded / "index.html"]
+    paths = [
+        tmp_path / ".git" / "config",
+        tmp_path / ".ssg-venv" / "pyproject.toml",
+        excluded / "index.html",
+    ]
     assert classify(paths, [excluded]) == (False, False)
     assert classify([tmp_path / "docs" / "index.md"], [excluded]) == (True, False)
     assert classify([tmp_path / "uv.lock"], [excluded]) == (True, True)

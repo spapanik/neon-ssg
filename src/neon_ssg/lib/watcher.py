@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 EXCLUDED = frozenset(
     {
         ".venv",
+        ".ssg-venv",
         ".git",
         ".hg",
         ".svn",

@@ -488,7 +488,7 @@ def build(
         msg = "The output and documentation directories must not overlap"
         raise BuildFailedError(msg)
     if config.resolution_root.is_relative_to(output) or any(
-        part.casefold() in {".venv", ".git"} for part in output.parts
+        part.casefold() in {".venv", ".ssg-venv", ".git"} for part in output.parts
     ):
         msg = f"Refusing to replace a project or environment directory: {output}"
         raise BuildFailedError(msg)

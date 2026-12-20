@@ -338,8 +338,8 @@ warnings as build errors.
 
 The preview supervisor watches the project tree, configured external docs
 and include directories found at startup, excluding the output directory,
-virtual environment and common caches. Changes are batched by the watcher
-and builds run serially in fresh Python workers. Edits during a build
+virtual environments (`.ssg-venv` and `.venv`) and common caches. Changes are
+batched by the watcher and builds run serially in fresh Python workers. Edits during a build
 invalidate that generation and queue another build. Reload occurs only
 after successful publication. The previous site remains available during
 failures, with error diagnostics displayed in the browser and terminal.

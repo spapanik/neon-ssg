@@ -411,9 +411,12 @@ def test_named_html_anchor(site: Config, tmp_path: Path) -> None:
     build(site, {}, DiagnosticCollector(strict=True))
 
 
+@pytest.mark.parametrize("environment", [".venv", ".ssg-venv"])
 def test_output_cannot_replace_project_environment(
-    site: Config, tmp_path: Path
+    site: Config, tmp_path: Path, environment: str
 ) -> None:
-    config = replace(site, content=replace(site.content, site_root=tmp_path / ".venv"))
+    config = replace(
+        site, content=replace(site.content, site_root=tmp_path / environment)
+    )
     with pytest.raises(BuildFailedError, match="project or environment directory"):
         build(config, {})

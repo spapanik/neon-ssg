@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+### Changed
+
+- Use a dedicated `.ssg-venv` for global launcher delegation, initialise it
+  on the first unlocked preview, and recognise explicit project installations.
+- Use the installed generator for sites with unrelated Python project metadata.
+
 ## [0.3.0] - 2026-12-20
 
 ### Added

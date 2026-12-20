@@ -48,6 +48,26 @@ def test_launcher_delegates_from_another_environment() -> None:
     ):
         main()
     assert delegate.call_args.args[1] == ["build"]
+    assert delegate.call_args.kwargs == {"initialise_missing": False}
+
+
+def test_serve_initialises_environment_unless_locked() -> None:
+    import pytest  # noqa: PLC0415
+
+    for flags, expected in (([], True), (["--locked"], False)):
+        with (
+            mock.patch.object(sys, "argv", ["ssg", "serve", *flags]),
+            mock.patch.object(neon_ssg.__main__, "managed_project", return_value=True),
+            mock.patch.object(
+                neon_ssg.__main__, "in_project_environment", return_value=False
+            ),
+            mock.patch.object(
+                neon_ssg.__main__, "delegate", return_value=0
+            ) as delegate,
+            pytest.raises(SystemExit, match="0"),
+        ):
+            main()
+        assert delegate.call_args.kwargs == {"initialise_missing": expected}
 
 
 def test_worker_dispatches_without_delegation() -> None:

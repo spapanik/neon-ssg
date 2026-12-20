@@ -42,12 +42,19 @@ def main(*, worker: bool = False) -> None:
             if args.subcommand == "init":
                 _run(args)
             elif worker:
-                if not in_project_environment(root):
+                if not in_project_environment(root, dedicated=True):
                     msg = "Project worker is using the wrong Python environment."
                     raise BuildFailedError(msg)
                 _run(args)
             elif managed_project(root) and not in_project_environment(root):
-                raise SystemExit(delegate(root, sys.argv[1:]))
+                raise SystemExit(
+                    delegate(
+                        root,
+                        sys.argv[1:],
+                        initialise_missing=args.subcommand == "serve"
+                        and not args.locked,
+                    )
+                )
             else:
                 if args.locked:
                     check_environment(root)

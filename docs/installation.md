@@ -20,18 +20,28 @@ Run `ssg --version` to check the installation, then see the
 
 Create a new site with `ssg init` (or `ssg init --project-dir DIRECTORY` for
 an existing empty directory). It creates a configuration, starter page and
-a `pyproject.toml` pinning the installed generator version. Run `uv sync`
-explicitly to install dependencies and create the lockfile.
+a `pyproject.toml` pinning the installed generator version. Run `ssg serve`
+to initialise its environment and start the preview.
 
 The launcher finds the nearest parent containing `neon-ssg.yaml`.
 Use `ssg build --project-dir DIRECTORY` or the equivalent serve option
-to select a project explicitly. A site with both the configuration and a
-`pyproject.toml` uses its own `.venv`. A global launcher checks the locked
-environment and delegates into it using uv. An unrelated activated environment
-is ignored. Run `uv run --locked --no-sync ssg build --locked` for direct
-project execution with an environment consistency check.
+to select a project explicitly. When the project's `pyproject.toml` declares
+neon-ssg as a dependency, the global launcher uses a dedicated `.ssg-venv`
+managed by uv. The project's ordinary `.venv` and unrelated activated
+environments are left alone. The neon-ssg source repository also qualifies
+as a managed project.
 
-Sites without dependency metadata continue using the installed interpreter.
+On the first `ssg serve`, uv creates the dedicated environment with the
+locked dependencies if a lockfile exists, or creates the lockfile alongside
+the environment. Existing environments are checked without synchronising.
+Builds and `ssg serve --locked` require the selected environment to be ready.
+To synchronise the dedicated environment explicitly, set the environment
+variable `UV_PROJECT_ENVIRONMENT` to `.ssg-venv` and run `uv sync --no-dev`
+(add `--locked` when a lockfile is already present).
+
+An explicit project installation in `.venv`, such as `uv run ssg`, continues
+to run directly in that environment. Sites without a neon-ssg dependency in
+their project metadata use the installed interpreter.
 
 ## Locked CI builds
 

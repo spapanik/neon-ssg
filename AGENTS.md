@@ -64,9 +64,10 @@ Global packages must not leak into project plugin resolution.
 
 - Discover the site root deterministically from the working directory and a
   documented project marker; support an explicit project-directory override.
-- Use the project's `.venv` by default. If supporting another environment path,
-  make its selection explicit and document precedence. Never silently select an
-  unrelated activated environment over the site's configured environment.
+- Use `.ssg-venv` for global launcher delegation, keeping the project's ordinary
+  `.venv` independent. An explicit project installation may run directly in
+  `.venv`. Never silently select an unrelated activated environment over the
+  site's configured environment.
 - An activated venv does not automatically change a global command's interpreter.
   Explicitly delegate into the selected project environment.
 - Prefer delegating through `uv run` with an explicit project root rather than
@@ -74,9 +75,10 @@ Global packages must not leak into project plugin resolution.
 - Prevent delegation loops. A worker must use the selected project interpreter,
   including after restarts, and execute a dedicated internal entry point.
 - Do not change the global installation to satisfy a site's dependencies.
-- Keep dependency installation and lockfile changes in explicit setup or plugin
-  management operations. Locked CI builds must fail clearly on missing or
-  inconsistent dependencies rather than silently update the lockfile.
+- Initialise a missing dedicated environment on the first unlocked `ssg serve`.
+  Otherwise keep dependency installation and lockfile changes in explicit setup
+  or plugin management operations. Locked CI builds must fail clearly on missing
+  or inconsistent dependencies rather than silently update the lockfile.
 - Do not synchronise dependencies on every file-watcher event.
 
 Use `pyproject.toml` and `uv.lock` for Python dependencies. Do not introduce a
@@ -181,7 +183,8 @@ plugin failure cannot prevent it from observing the next edit.
 - Reload Python code by replacing the worker. Do not rely on `importlib.reload`
   to reconstruct plugin instances, module references or global state.
 - Watch configured local plugin source roots, including declared editable
-  sources outside the site root. Exclude `.venv`, output, caches and VCS data.
+  sources outside the site root. Exclude `.ssg-venv`, `.venv`, output, caches
+  and VCS data.
 - Debounce changes and serialise builds. Coalesce edits received during a build
   into a subsequent build; never lose an edit or let stale output replace newer
   output. Use worker/build generation identifiers where necessary.
