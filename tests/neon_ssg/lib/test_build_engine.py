@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from contextlib import chdir
 from dataclasses import replace
 from pathlib import Path, PurePosixPath
@@ -241,3 +242,26 @@ def test_navigation_target_cannot_be_cleaned_to_empty(site: Config) -> None:
     config = replace(site, content=replace(site.content, remove_prefix="guide"))
     with pytest.raises(BuildFailedError, match="Invalid output path component"):
         build(config, {})
+
+
+def test_search_index(site: Config, tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    (docs / "nested").mkdir()
+    (docs / "nested/café.md").write_text("# Café\n\nUnicode text", encoding="utf-8")
+    build(site, {})
+    index = tmp_path / "site/_neon/search.json"
+    first = index.read_bytes()
+    assert json.loads(first) == [
+        {
+            "title": "Café",
+            "text": "# Café\n\nUnicode text",
+            "url": "nested/caf%C3%A9/",
+            "lang": "en",
+            "kind": "page",
+        }
+    ]
+    build(site, {})
+    assert index.read_bytes() == first
+    (docs / "nested/café.md").unlink()
+    build(site, {})
+    assert json.loads(index.read_bytes()) == []

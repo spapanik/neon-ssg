@@ -107,3 +107,10 @@ pre code { padding: 0; background: transparent; }
     .site-nav, .page-toc, main { width: 100%; }
     .site-nav { border: 1px solid var(--border); border-radius: var(--radius); padding: .5rem; }
 }
+
+.site-search { position: relative; flex: 1 1 14rem; max-width: 28rem; font-size: .875rem; }
+.site-search label { display: block; }
+.site-search input { width: 100%; padding: .45rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.search-results { position: absolute; inset-inline: 0; z-index: 3; max-height: 60vh; overflow: auto; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem; }
+.search-results ul { list-style: none; padding: 0; }
+.search-results a { display: block; padding: .3rem; }

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import posixpath
 import re
 import shutil
@@ -513,6 +514,7 @@ def build(config: Config, data: object) -> None:
         staging.mkdir()
         theme_assets = staging / THEME_ASSETS
         shutil.copytree(THEME_ROOT / "assets", theme_assets)
+        search_index: list[dict[str, str]] = []
         for path, source in files.items():
             if path in skipped:
                 continue
@@ -550,6 +552,15 @@ def build(config: Config, data: object) -> None:
                     if line.startswith("# ")
                 ),
                 path.stem,
+            )
+            search_index.append(
+                {
+                    "title": title,
+                    "text": text,
+                    "url": _relative_url(PurePosixPath("index.html"), outputs[path]),
+                    "lang": translation.lang if translation else config.i18n.default,
+                    "kind": "page",
+                }
             )
             rendered = template.render(
                 title=title,
@@ -606,6 +617,10 @@ def build(config: Config, data: object) -> None:
                 content=Markup(html),  # noqa: S704
             )
             target.write_text(rendered, encoding="utf-8")
+        (theme_assets / "search.json").write_text(
+            json.dumps(search_index, ensure_ascii=False, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
         if translation is not None:
             redirect = staging / "index.html"
             if redirect.exists():

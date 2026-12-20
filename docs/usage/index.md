@@ -285,3 +285,11 @@ IDs as Python Markdown's built-in table of contents extension, including
 unique IDs for repeated headings and explicit IDs set with attribute lists.
 The list can be collapsed and moves above the article on narrower screens.
 Pages without headings omit this navigation.
+
+## Search
+
+The theme offers browser-side search of page titles and Markdown text. The
+static JSON index is generated at `_neon/search.json` and fetched when a reader
+searches. Results link to matching pages, including nested and Unicode URLs.
+The index records each page's language and content kind. Navigation remains
+available when JavaScript or the search index is unavailable.

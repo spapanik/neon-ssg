@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Added
 
+- Search documentation locally using a static, language-aware page index.
+
 - Package a responsive neon theme with accessible focus states, typography,
   table styling and syntax highlighting.
 - Follow the system colour scheme and allow readers to choose light, dark or

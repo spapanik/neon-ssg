@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }} · {{ site_name }}</title>
 <script src="{{ theme_url }}/appearance.js"></script>
+<script defer src="{{ theme_url }}/search.js"></script>
 <link rel="stylesheet" href="{{ theme_url }}/neon.css">
 <link rel="stylesheet" href="{{ theme_url }}/syntax.css">
 <style>{{ font_css }}</style>
@@ -20,6 +21,14 @@ mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
   <div class="brand">{% if logo %}<img src="{{ logo }}" alt="">{% endif %}{{ site_name }}</div>
+  <div class="site-search" hidden data-index="{{ theme_url }}/search.json">
+    <label for="neon-search">Search documentation</label>
+    <input id="neon-search" type="search" autocomplete="off">
+    <div class="search-results" hidden>
+      <p role="status" aria-live="polite"></p>
+      <ul></ul>
+    </div>
+  </div>
   <label class="appearance" hidden>Appearance
     <select id="neon-appearance">
       <option value="system">System</option>
