@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+### Added
+
+- Package a responsive neon theme with accessible focus states, typography,
+  table styling and syntax highlighting.
+- Follow the system colour scheme and allow readers to choose light, dark or
+  system appearance, remembering their preference where storage is available.
+- Provide a collapsible site navigation menu for narrow screens.
+- Generate a hierarchical page table of contents using rendered heading IDs.
+- Support navigation links with query parameters and heading fragments,
+  including Unicode and percent-encoded page paths.
+
+### Changed
+
+- Publish theme assets under the reserved `_neon/` output directory, using
+  relative URLs for nested pages and sites deployed under a subpath.
+- Upgrade PyMdown Extensions to 12, ty to 1.0 and the supported `uv_build`
+  range to `>=0.11,<0.15`.
+- Update the Read the Docs dependency to the 0.2 release series.
+
+### Fixed
+
+- Render navigation groups containing only their section index as regular
+  links without an expansion control.
+- Validate configured navigation targets even when the documentation tree
+  contains no Markdown pages.
+
 ## [0.2.0] - 2026-11-26
 
 ### Added
@@ -28,6 +54,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
   requests without a trailing slash in the preview server.
 - Link navigation group titles to their section indexes when the index has
   no explicit navigation label.
+- Select directory indexes deterministically when multiple source files map
+  to the same index page.
+- Highlight the current navigation page and expand its parent groups.
+- Suppress successful preview status polls in the development server log.
 
 ## [0.1.0]
 
