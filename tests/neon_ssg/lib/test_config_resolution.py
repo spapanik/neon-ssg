@@ -387,3 +387,14 @@ def test_mermaid_setting_precedence(tiers: Tiers) -> None:
         assert config.markdown.mermaid is False
         config, _ = _resolve(cli_values={"markdown.mermaid": True})
         assert config.markdown.mermaid is True
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["ftp://example.com/", "https://example.com/?a=b", "https://example.com/#section"],
+)
+def test_site_url_requires_http_base(tiers: Tiers, url: str) -> None:
+    _write(tiers.config(tiers.project), f"site:\n  url: '{url}'\n")
+    _, collector = _resolve()
+    assert collector.has_errors
+    assert "HTTP(S) base URL" in collector.render()

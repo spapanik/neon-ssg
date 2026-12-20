@@ -282,3 +282,41 @@ def test_rich_markdown(site: Config, tmp_path: Path) -> None:
     assert 'class="tabbed-set"' in html
     assert "<table>" in html
     assert "<pre>" in html
+
+
+def test_site_metadata(site: Config, tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    (docs / "nested.md").write_text("# Nested", encoding="utf-8")
+    build(site, {})
+    output = tmp_path / "site"
+    assert (output / "404.html").is_file()
+    assert not (output / "sitemap.xml").exists()
+    assert 'rel="canonical"' not in (output / "nested/index.html").read_text()
+    config = replace(
+        site,
+        site=replace(
+            site.site,
+            name="Example",
+            description="Summary",
+            author="Author",
+            copyright="Copyright",
+            url="https://example.com/docs",
+        ),
+    )
+    build(config, {})
+    html = (output / "nested/index.html").read_text()
+    assert 'rel="canonical" href="https://example.com/docs/nested/"' in html
+    assert 'name="description" content="Summary"' in html
+    assert "Copyright" in html
+    assert "https://example.com/docs/nested/" in (output / "sitemap.xml").read_text()
+    assert 'href="https://example.com/docs/"' in (output / "404.html").read_text()
+
+
+@pytest.mark.parametrize("name", ["404.html", "sitemap.xml"])
+def test_generated_metadata_path_collision(
+    site: Config, tmp_path: Path, name: str
+) -> None:
+    (tmp_path / "docs" / name).write_text("existing", encoding="utf-8")
+    config = replace(site, site=replace(site.site, url="https://example.com/"))
+    with pytest.raises(BuildFailedError, match="Output path conflicts"):
+        build(config, {})

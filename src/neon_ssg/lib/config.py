@@ -345,6 +345,14 @@ def _locale_codes(parser: ConfigParser) -> tuple[str, ...]:
     return codes or ("en",)
 
 
+def _site_url(value: object) -> None:
+    absolute_url(value)
+    parts = urlsplit(as_str(value))
+    if parts.scheme not in {"http", "https"} or parts.query or parts.fragment:
+        msg = "must be an HTTP(S) base URL without a query or fragment"
+        raise ValueError(msg)
+
+
 def _asset_directory(value: object) -> None:
     name = as_str(value)
     if not name or name.startswith(".") or "/" in name or "\\" in name or ":" in name:
@@ -459,7 +467,7 @@ def resolve_config(
             "site.name", rtype=as_str, default=root.name, validator=non_empty
         ),
         description=resolver.optional("site.description", rtype=as_str),
-        url=resolver.optional("site.url", rtype=as_str, validator=absolute_url),
+        url=resolver.optional("site.url", rtype=as_str, validator=_site_url),
         author=resolver.optional("site.author", rtype=as_str),
         copyright=resolver.optional("site.copyright", rtype=as_str),
     )

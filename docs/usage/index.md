@@ -303,3 +303,15 @@ Code blocks and tables scroll horizontally on small screens.
 The theme styles Python Markdown tables, PyMdown admonitions, collapsible
 details, tabs, task lists and highlighted code in both colour schemes.
 Other built-in extensions retain their normal Markdown output.
+
+## Site identity and deployment
+
+Set `site.description`, `site.author` and `site.copyright` to display site
+metadata, and `repo.url` and optionally `repo.name` to show a repository link.
+Supply an HTTP(S) `site.url` including any deployment subpath to generate
+canonical page links and `sitemap.xml`.
+
+A static error page is generated at `content.not_found` (default
+`404.html`). Configure the static host to serve it with HTTP status 404.
+For error pages served at arbitrary request URLs, configure `site.url` so
+the return link resolves to the deployed site root.

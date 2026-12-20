@@ -8,7 +8,7 @@ import tempfile
 from html import escape
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
-from urllib.parse import quote, unquote, urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 
 import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -476,6 +476,19 @@ def build(config: Config, data: object) -> None:
     if any(path == THEME_ASSETS or THEME_ASSETS in path.parents for path in published):
         msg = f"Output path is reserved for theme assets: {THEME_ASSETS}"
         raise BuildFailedError(msg)
+    not_found = _safe_path(str(config.content.not_found))
+    if (
+        not_found in published
+        or THEME_ASSETS in not_found.parents
+        or not_found == THEME_ASSETS
+        or not_found == PurePosixPath(MARKER)
+    ):
+        msg = f"Output path conflicts with the generated error page: {not_found}"
+        raise BuildFailedError(msg)
+    if config.site.url and PurePosixPath("sitemap.xml") in published:
+        msg = "Output path conflicts with the generated sitemap: sitemap.xml"
+        raise BuildFailedError(msg)
+    base_url = config.site.url.rstrip("/") + "/" if config.site.url else None
     image_paths: dict[str, PurePosixPath] = {}
     for name, value in (("logo", config.theme.logo), ("favicon", config.theme.favicon)):
         if value is not None:
@@ -578,6 +591,13 @@ def build(config: Config, data: object) -> None:
                     )
                 ),
                 site_name=config.site.name,
+                description=config.site.description,
+                author=config.site.author,
+                copyright=config.site.copyright,
+                repo=config.repo,
+                canonical=urljoin(base_url, search_index[-1]["url"])
+                if base_url
+                else None,
                 language=translation.lang if translation else config.i18n.default,
                 logo=(
                     quote(
@@ -621,6 +641,32 @@ def build(config: Config, data: object) -> None:
             json.dumps(search_index, ensure_ascii=False, sort_keys=True) + "\n",
             encoding="utf-8",
         )
+        error_page = staging / not_found
+        error_page.parent.mkdir(parents=True, exist_ok=True)
+        home = base_url or _relative_url(not_found, PurePosixPath("index.html"))
+        error_page.write_text(
+            '<!doctype html><html><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f"<title>Page not found · {escape(config.site.name)}</title></head>"
+            "<body><main><h1>Page not found</h1>"
+            "<p>The requested page could not be found.</p>"
+            f'<a href="{escape(home, quote=True)}">'
+            f"Return to {escape(config.site.name)}</a>"
+            "</main></body></html>",
+            encoding="utf-8",
+        )
+        if base_url:
+            locations = "".join(
+                f"<url><loc>{escape(urljoin(base_url, page['url']))}</loc></url>"
+                for page in search_index
+            )
+            (staging / "sitemap.xml").write_text(
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                + locations
+                + "</urlset>\n",
+                encoding="utf-8",
+            )
         if translation is not None:
             redirect = staging / "index.html"
             if redirect.exists():

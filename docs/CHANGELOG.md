@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Added
 
+- Display site metadata and repository links, generate a static 404 page, and
+  publish canonical links and a sitemap when a site URL is configured.
+
 - Copy code blocks and use styled Markdown admonitions, details and tabs.
 - Search documentation locally using a static, language-aware page index.
 
