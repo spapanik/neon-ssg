@@ -1,4 +1,4 @@
-/* Pygments default palette, with contrast adjustments. */
+/* Pygments default and Monokai palettes, with contrast adjustments. */
 pre { line-height: 125%; }
 td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
 span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
@@ -74,3 +74,175 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 .highlight .vi { color: #19177C } /* Name.Variable.Instance */
 .highlight .vm { color: #19177C } /* Name.Variable.Magic */
 .highlight .il { color: #666 } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark) {
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+html:not([data-theme]) .highlight .hll { background-color: #49483e }
+html:not([data-theme]) .highlight { background: #272822; color: #F8F8F2 }
+html:not([data-theme]) .highlight .c { color: #959077 } /* Comment */
+html:not([data-theme]) .highlight .err { color: #FF83BC; background-color: #1E0010 } /* Error */
+html:not([data-theme]) .highlight .esc { color: #F8F8F2 } /* Escape */
+html:not([data-theme]) .highlight .g { color: #F8F8F2 } /* Generic */
+html:not([data-theme]) .highlight .k { color: #66D9EF } /* Keyword */
+html:not([data-theme]) .highlight .l { color: #AE81FF } /* Literal */
+html:not([data-theme]) .highlight .n { color: #F8F8F2 } /* Name */
+html:not([data-theme]) .highlight .o { color: #FF4689 } /* Operator */
+html:not([data-theme]) .highlight .x { color: #F8F8F2 } /* Other */
+html:not([data-theme]) .highlight .p { color: #F8F8F2 } /* Punctuation */
+html:not([data-theme]) .highlight .ch { color: #959077 } /* Comment.Hashbang */
+html:not([data-theme]) .highlight .cm { color: #959077 } /* Comment.Multiline */
+html:not([data-theme]) .highlight .cp { color: #959077 } /* Comment.Preproc */
+html:not([data-theme]) .highlight .cpf { color: #959077 } /* Comment.PreprocFile */
+html:not([data-theme]) .highlight .c1 { color: #959077 } /* Comment.Single */
+html:not([data-theme]) .highlight .cs { color: #959077 } /* Comment.Special */
+html:not([data-theme]) .highlight .gd { color: #FF4689 } /* Generic.Deleted */
+html:not([data-theme]) .highlight .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+html:not([data-theme]) .highlight .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+html:not([data-theme]) .highlight .gr { color: #FF4689 } /* Generic.Error */
+html:not([data-theme]) .highlight .gh { color: #F8F8F2 } /* Generic.Heading */
+html:not([data-theme]) .highlight .gi { color: #A6E22E } /* Generic.Inserted */
+html:not([data-theme]) .highlight .go { color: #66D9EF } /* Generic.Output */
+html:not([data-theme]) .highlight .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+html:not([data-theme]) .highlight .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+html:not([data-theme]) .highlight .gu { color: #959077 } /* Generic.Subheading */
+html:not([data-theme]) .highlight .gt { color: #66D9EF } /* Generic.Traceback */
+html:not([data-theme]) .highlight .kc { color: #66D9EF } /* Keyword.Constant */
+html:not([data-theme]) .highlight .kd { color: #66D9EF } /* Keyword.Declaration */
+html:not([data-theme]) .highlight .kn { color: #FF4689 } /* Keyword.Namespace */
+html:not([data-theme]) .highlight .kp { color: #66D9EF } /* Keyword.Pseudo */
+html:not([data-theme]) .highlight .kr { color: #66D9EF } /* Keyword.Reserved */
+html:not([data-theme]) .highlight .kt { color: #66D9EF } /* Keyword.Type */
+html:not([data-theme]) .highlight .ld { color: #E6DB74 } /* Literal.Date */
+html:not([data-theme]) .highlight .m { color: #AE81FF } /* Literal.Number */
+html:not([data-theme]) .highlight .s { color: #E6DB74 } /* Literal.String */
+html:not([data-theme]) .highlight .na { color: #A6E22E } /* Name.Attribute */
+html:not([data-theme]) .highlight .nb { color: #A6E22E } /* Name.Builtin */
+html:not([data-theme]) .highlight .nc { color: #A6E22E } /* Name.Class */
+html:not([data-theme]) .highlight .no { color: #66D9EF } /* Name.Constant */
+html:not([data-theme]) .highlight .nd { color: #A6E22E } /* Name.Decorator */
+html:not([data-theme]) .highlight .ni { color: #F8F8F2 } /* Name.Entity */
+html:not([data-theme]) .highlight .ne { color: #A6E22E } /* Name.Exception */
+html:not([data-theme]) .highlight .nf { color: #A6E22E } /* Name.Function */
+html:not([data-theme]) .highlight .nl { color: #F8F8F2 } /* Name.Label */
+html:not([data-theme]) .highlight .nn { color: #F8F8F2 } /* Name.Namespace */
+html:not([data-theme]) .highlight .nx { color: #A6E22E } /* Name.Other */
+html:not([data-theme]) .highlight .py { color: #F8F8F2 } /* Name.Property */
+html:not([data-theme]) .highlight .nt { color: #FF4689 } /* Name.Tag */
+html:not([data-theme]) .highlight .nv { color: #F8F8F2 } /* Name.Variable */
+html:not([data-theme]) .highlight .ow { color: #FF4689 } /* Operator.Word */
+html:not([data-theme]) .highlight .pm { color: #F8F8F2 } /* Punctuation.Marker */
+html:not([data-theme]) .highlight .w { color: #F8F8F2 } /* Text.Whitespace */
+html:not([data-theme]) .highlight .mb { color: #AE81FF } /* Literal.Number.Bin */
+html:not([data-theme]) .highlight .mf { color: #AE81FF } /* Literal.Number.Float */
+html:not([data-theme]) .highlight .mh { color: #AE81FF } /* Literal.Number.Hex */
+html:not([data-theme]) .highlight .mi { color: #AE81FF } /* Literal.Number.Integer */
+html:not([data-theme]) .highlight .mo { color: #AE81FF } /* Literal.Number.Oct */
+html:not([data-theme]) .highlight .sa { color: #E6DB74 } /* Literal.String.Affix */
+html:not([data-theme]) .highlight .sb { color: #E6DB74 } /* Literal.String.Backtick */
+html:not([data-theme]) .highlight .sc { color: #E6DB74 } /* Literal.String.Char */
+html:not([data-theme]) .highlight .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+html:not([data-theme]) .highlight .sd { color: #E6DB74 } /* Literal.String.Doc */
+html:not([data-theme]) .highlight .s2 { color: #E6DB74 } /* Literal.String.Double */
+html:not([data-theme]) .highlight .se { color: #AE81FF } /* Literal.String.Escape */
+html:not([data-theme]) .highlight .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+html:not([data-theme]) .highlight .si { color: #E6DB74 } /* Literal.String.Interpol */
+html:not([data-theme]) .highlight .sx { color: #E6DB74 } /* Literal.String.Other */
+html:not([data-theme]) .highlight .sr { color: #E6DB74 } /* Literal.String.Regex */
+html:not([data-theme]) .highlight .s1 { color: #E6DB74 } /* Literal.String.Single */
+html:not([data-theme]) .highlight .ss { color: #E6DB74 } /* Literal.String.Symbol */
+html:not([data-theme]) .highlight .bp { color: #A6E22E } /* Name.Builtin.Pseudo */
+html:not([data-theme]) .highlight .fm { color: #A6E22E } /* Name.Function.Magic */
+html:not([data-theme]) .highlight .vc { color: #F8F8F2 } /* Name.Variable.Class */
+html:not([data-theme]) .highlight .vg { color: #F8F8F2 } /* Name.Variable.Global */
+html:not([data-theme]) .highlight .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+html:not([data-theme]) .highlight .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+html:not([data-theme]) .highlight .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+html[data-theme="dark"] .highlight .hll { background-color: #49483e }
+html[data-theme="dark"] .highlight { background: #272822; color: #F8F8F2 }
+html[data-theme="dark"] .highlight .c { color: #959077 } /* Comment */
+html[data-theme="dark"] .highlight .err { color: #FF83BC; background-color: #1E0010 } /* Error */
+html[data-theme="dark"] .highlight .esc { color: #F8F8F2 } /* Escape */
+html[data-theme="dark"] .highlight .g { color: #F8F8F2 } /* Generic */
+html[data-theme="dark"] .highlight .k { color: #66D9EF } /* Keyword */
+html[data-theme="dark"] .highlight .l { color: #AE81FF } /* Literal */
+html[data-theme="dark"] .highlight .n { color: #F8F8F2 } /* Name */
+html[data-theme="dark"] .highlight .o { color: #FF4689 } /* Operator */
+html[data-theme="dark"] .highlight .x { color: #F8F8F2 } /* Other */
+html[data-theme="dark"] .highlight .p { color: #F8F8F2 } /* Punctuation */
+html[data-theme="dark"] .highlight .ch { color: #959077 } /* Comment.Hashbang */
+html[data-theme="dark"] .highlight .cm { color: #959077 } /* Comment.Multiline */
+html[data-theme="dark"] .highlight .cp { color: #959077 } /* Comment.Preproc */
+html[data-theme="dark"] .highlight .cpf { color: #959077 } /* Comment.PreprocFile */
+html[data-theme="dark"] .highlight .c1 { color: #959077 } /* Comment.Single */
+html[data-theme="dark"] .highlight .cs { color: #959077 } /* Comment.Special */
+html[data-theme="dark"] .highlight .gd { color: #FF4689 } /* Generic.Deleted */
+html[data-theme="dark"] .highlight .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+html[data-theme="dark"] .highlight .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+html[data-theme="dark"] .highlight .gr { color: #FF4689 } /* Generic.Error */
+html[data-theme="dark"] .highlight .gh { color: #F8F8F2 } /* Generic.Heading */
+html[data-theme="dark"] .highlight .gi { color: #A6E22E } /* Generic.Inserted */
+html[data-theme="dark"] .highlight .go { color: #66D9EF } /* Generic.Output */
+html[data-theme="dark"] .highlight .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+html[data-theme="dark"] .highlight .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+html[data-theme="dark"] .highlight .gu { color: #959077 } /* Generic.Subheading */
+html[data-theme="dark"] .highlight .gt { color: #66D9EF } /* Generic.Traceback */
+html[data-theme="dark"] .highlight .kc { color: #66D9EF } /* Keyword.Constant */
+html[data-theme="dark"] .highlight .kd { color: #66D9EF } /* Keyword.Declaration */
+html[data-theme="dark"] .highlight .kn { color: #FF4689 } /* Keyword.Namespace */
+html[data-theme="dark"] .highlight .kp { color: #66D9EF } /* Keyword.Pseudo */
+html[data-theme="dark"] .highlight .kr { color: #66D9EF } /* Keyword.Reserved */
+html[data-theme="dark"] .highlight .kt { color: #66D9EF } /* Keyword.Type */
+html[data-theme="dark"] .highlight .ld { color: #E6DB74 } /* Literal.Date */
+html[data-theme="dark"] .highlight .m { color: #AE81FF } /* Literal.Number */
+html[data-theme="dark"] .highlight .s { color: #E6DB74 } /* Literal.String */
+html[data-theme="dark"] .highlight .na { color: #A6E22E } /* Name.Attribute */
+html[data-theme="dark"] .highlight .nb { color: #A6E22E } /* Name.Builtin */
+html[data-theme="dark"] .highlight .nc { color: #A6E22E } /* Name.Class */
+html[data-theme="dark"] .highlight .no { color: #66D9EF } /* Name.Constant */
+html[data-theme="dark"] .highlight .nd { color: #A6E22E } /* Name.Decorator */
+html[data-theme="dark"] .highlight .ni { color: #F8F8F2 } /* Name.Entity */
+html[data-theme="dark"] .highlight .ne { color: #A6E22E } /* Name.Exception */
+html[data-theme="dark"] .highlight .nf { color: #A6E22E } /* Name.Function */
+html[data-theme="dark"] .highlight .nl { color: #F8F8F2 } /* Name.Label */
+html[data-theme="dark"] .highlight .nn { color: #F8F8F2 } /* Name.Namespace */
+html[data-theme="dark"] .highlight .nx { color: #A6E22E } /* Name.Other */
+html[data-theme="dark"] .highlight .py { color: #F8F8F2 } /* Name.Property */
+html[data-theme="dark"] .highlight .nt { color: #FF4689 } /* Name.Tag */
+html[data-theme="dark"] .highlight .nv { color: #F8F8F2 } /* Name.Variable */
+html[data-theme="dark"] .highlight .ow { color: #FF4689 } /* Operator.Word */
+html[data-theme="dark"] .highlight .pm { color: #F8F8F2 } /* Punctuation.Marker */
+html[data-theme="dark"] .highlight .w { color: #F8F8F2 } /* Text.Whitespace */
+html[data-theme="dark"] .highlight .mb { color: #AE81FF } /* Literal.Number.Bin */
+html[data-theme="dark"] .highlight .mf { color: #AE81FF } /* Literal.Number.Float */
+html[data-theme="dark"] .highlight .mh { color: #AE81FF } /* Literal.Number.Hex */
+html[data-theme="dark"] .highlight .mi { color: #AE81FF } /* Literal.Number.Integer */
+html[data-theme="dark"] .highlight .mo { color: #AE81FF } /* Literal.Number.Oct */
+html[data-theme="dark"] .highlight .sa { color: #E6DB74 } /* Literal.String.Affix */
+html[data-theme="dark"] .highlight .sb { color: #E6DB74 } /* Literal.String.Backtick */
+html[data-theme="dark"] .highlight .sc { color: #E6DB74 } /* Literal.String.Char */
+html[data-theme="dark"] .highlight .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+html[data-theme="dark"] .highlight .sd { color: #E6DB74 } /* Literal.String.Doc */
+html[data-theme="dark"] .highlight .s2 { color: #E6DB74 } /* Literal.String.Double */
+html[data-theme="dark"] .highlight .se { color: #AE81FF } /* Literal.String.Escape */
+html[data-theme="dark"] .highlight .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+html[data-theme="dark"] .highlight .si { color: #E6DB74 } /* Literal.String.Interpol */
+html[data-theme="dark"] .highlight .sx { color: #E6DB74 } /* Literal.String.Other */
+html[data-theme="dark"] .highlight .sr { color: #E6DB74 } /* Literal.String.Regex */
+html[data-theme="dark"] .highlight .s1 { color: #E6DB74 } /* Literal.String.Single */
+html[data-theme="dark"] .highlight .ss { color: #E6DB74 } /* Literal.String.Symbol */
+html[data-theme="dark"] .highlight .bp { color: #A6E22E } /* Name.Builtin.Pseudo */
+html[data-theme="dark"] .highlight .fm { color: #A6E22E } /* Name.Function.Magic */
+html[data-theme="dark"] .highlight .vc { color: #F8F8F2 } /* Name.Variable.Class */
+html[data-theme="dark"] .highlight .vg { color: #F8F8F2 } /* Name.Variable.Global */
+html[data-theme="dark"] .highlight .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+html[data-theme="dark"] .highlight .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+html[data-theme="dark"] .highlight .il { color: #AE81FF } /* Literal.Number.Integer.Long */

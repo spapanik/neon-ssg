@@ -251,8 +251,14 @@ labels.
 ## Neon appearance
 
 The packaged neon theme provides responsive navigation, readable prose, tables,
-images and highlighted code. It copies its
-styles into the generated `_neon/` directory. This
+images and highlighted code in light and dark colour schemes. It copies its
+styles and appearance script into the generated `_neon/` directory. This
 directory is reserved for the theme. Asset URLs are relative to each page and
 work when the site is deployed under a subpath.
+
+Appearance follows the system preference by default, including when
+JavaScript is disabled. Readers can choose System, Light or Dark using the
+header control when JavaScript is available. Explicit choices are stored in
+the browser's local storage and applied before the theme styles load.
+If storage is unavailable, the selection applies for the current page.
 

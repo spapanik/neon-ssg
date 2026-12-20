@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }} · {{ site_name }}</title>
+<script src="{{ theme_url }}/appearance.js"></script>
 <link rel="stylesheet" href="{{ theme_url }}/neon.css">
 <link rel="stylesheet" href="{{ theme_url }}/syntax.css">
 <style>{{ font_css }}</style>
@@ -19,6 +20,13 @@ mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
   <div class="brand">{% if logo %}<img src="{{ logo }}" alt="">{% endif %}{{ site_name }}</div>
+  <label class="appearance" hidden>Appearance
+    <select id="neon-appearance">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </label>
 </header>
 <div class="layout">
   <nav class="site-nav" aria-label="Site navigation">
