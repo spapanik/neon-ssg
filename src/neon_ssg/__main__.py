@@ -11,7 +11,7 @@ from neon_ssg.lib.exceptions import NeonSSGError
 def _run(args: CLIArgs) -> None:
     match args.subcommand:
         case "build":
-            BuildCommand(verbosity=args.verbosity).run()
+            BuildCommand(verbosity=args.verbosity, strict=args.strict).run()
         case "serve":  # pragma: no branch
             ServeCommand(verbosity=args.verbosity, host=args.host, port=args.port).run()
 

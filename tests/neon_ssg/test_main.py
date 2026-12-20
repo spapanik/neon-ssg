@@ -14,7 +14,7 @@ def test_build_is_dispatched(build_command: mock.MagicMock) -> None:
     main()
 
     assert build_command.call_count == 1
-    assert build_command.call_args == mock.call(verbosity=1)
+    assert build_command.call_args == mock.call(verbosity=1, strict=False)
     assert build_command.return_value.run.call_count == 1
     assert build_command.return_value.run.call_args == mock.call()
 

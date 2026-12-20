@@ -14,6 +14,7 @@ class CLIArgs:
     verbosity: int
     host: str = "127.0.0.1"
     port: int = 8000
+    strict: bool = False
 
 
 def parse_args() -> CLIArgs:
@@ -37,8 +38,11 @@ def parse_args() -> CLIArgs:
     )
 
     subparsers = parser.add_subparsers(dest="subcommand", required=True)
-    subparsers.add_parser(
+    build_parser = subparsers.add_parser(
         "build", parents=[parent_parser], help="build the static site"
+    )
+    build_parser.add_argument(
+        "--strict", action="store_true", help="promote warnings to errors"
     )
     serve_parser = subparsers.add_parser(
         "serve", parents=[parent_parser], help="build and serve the static site"
@@ -59,4 +63,5 @@ def parse_args() -> CLIArgs:
         verbosity=args.verbosity,
         host=getattr(args, "host", "127.0.0.1"),
         port=getattr(args, "port", 8000),
+        strict=getattr(args, "strict", False),
     )

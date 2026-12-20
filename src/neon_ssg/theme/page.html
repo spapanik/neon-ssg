@@ -8,8 +8,8 @@
 {% if author %}<meta name="author" content="{{ author }}">{% endif %}
 {% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
 <script src="{{ theme_url }}/appearance.js"></script>
-<script defer src="{{ theme_url }}/search.js"></script>
-<script defer src="{{ theme_url }}/reading.js"></script>
+{% if "search" in features %}<script defer src="{{ theme_url }}/search.js"></script>{% endif %}
+{% if "code.copy" in features %}<script defer src="{{ theme_url }}/reading.js"></script>{% endif %}
 <link rel="stylesheet" href="{{ theme_url }}/neon.css">
 <link rel="stylesheet" href="{{ theme_url }}/syntax.css">
 <style>{{ font_css }}</style>
@@ -25,7 +25,7 @@ mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header">
   <div class="brand">{% if logo %}<img src="{{ logo }}" alt="">{% endif %}{{ site_name }}</div>
-  <div class="site-search" hidden data-index="{{ theme_url }}/search.json">
+  {% if "search" in features %}<div class="site-search" hidden data-index="{{ theme_url }}/search.json">
     <label for="neon-search">Search documentation</label>
     <input id="neon-search" type="search" autocomplete="off">
     <div class="search-results" hidden>
@@ -33,7 +33,7 @@ mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
       <ul></ul>
     </div>
   </div>
-  {% if repo %}<a class="repository" href="{{ repo.url }}">{{ repo.name }}</a>{% endif %}
+  {% endif %}{% if repo %}<a class="repository" href="{{ repo.url }}">{{ repo.name }}</a>{% endif %}
   <label class="appearance" hidden>Appearance
     <select id="neon-appearance">
       <option value="system">System</option>

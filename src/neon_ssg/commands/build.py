@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from neon_ssg.commands.base import BaseCommand
 from neon_ssg.lib.build import build
-from neon_ssg.lib.config import resolve_config
+from neon_ssg.lib.config import check_supported_settings, resolve_config
 from neon_ssg.lib.diagnostics import DiagnosticCollector
 from neon_ssg.lib.exceptions import BuildFailedError
 from neon_ssg.lib.loader import discover
@@ -15,16 +15,20 @@ if TYPE_CHECKING:
 
 
 class BuildCommand(BaseCommand):
-    __slots__ = ("site_root",)
+    __slots__ = ("site_root", "strict")
 
-    def __init__(self, verbosity: int, *, site_root: Path | None = None) -> None:
+    def __init__(
+        self, verbosity: int, *, site_root: Path | None = None, strict: bool = False
+    ) -> None:
         super().__init__(verbosity)
         self.site_root = site_root
+        self.strict = strict
 
     def run(self) -> None:
         source = discover()
-        collector = DiagnosticCollector()
+        collector = DiagnosticCollector(strict=self.strict)
         config = resolve_config(source, collector)
+        check_supported_settings(source, collector)
         if collector.has_errors:
             raise BuildFailedError(collector.render())
         if self.site_root is not None:

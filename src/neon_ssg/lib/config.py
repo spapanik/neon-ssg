@@ -46,20 +46,105 @@ DEFAULT_MARKDOWN_EXTENSIONS: Final[tuple[str, ...]] = (
 )
 
 DEFAULT_THEME_FEATURES: Final[frozenset[str]] = frozenset(
-    {
-        "code.copy",
-        "code.annotate",
-        "nav.breadcrumbs",
-        "nav.index_pages",
-        "nav.back_to_top",
-        "nav.tracking",
-        "toc.follow",
-        "search",
-        "search.suggest",
-        "search.share",
-        "content.tooltips",
-    }
+    {"search", "code.copy", "nav.index_pages"}
 )
+
+_SUPPORTED_KEYS: Final = {
+    "site": frozenset({"name", "description", "author", "copyright", "url"}),
+    "content": frozenset(
+        {
+            "docs_root",
+            "site_root",
+            "not_found",
+            "assets",
+            "remove_prefix",
+            "remove_suffix",
+            "include",
+            "nav",
+        }
+    ),
+    "repo": frozenset({"url", "name"}),
+    "theme": frozenset({"name", "logo", "favicon", "text", "code", "features"}),
+    "markdown": frozenset({"mermaid"}),
+    "i18n": frozenset({"default", "locales"}),
+    "translations": frozenset({"default", "alternate"}),
+}
+
+
+def check_supported_settings(
+    source: ConfigSource, collector: DiagnosticCollector
+) -> None:
+    for section, value in source.parser.data.items():
+        if section not in _SUPPORTED_KEYS:
+            unsupported = [str(section)]
+        elif isinstance(value, Mapping):
+            unsupported = [
+                f"{section}.{key}"
+                for key in value
+                if key not in _SUPPORTED_KEYS[section]
+            ]
+        else:
+            collector.add(
+                diagnostic(
+                    DiagnosticCode.INVALID_CONFIG_VALUE,
+                    f"'{section}' must be a mapping",
+                    source=source.stem,
+                )
+            )
+            continue
+        for path in unsupported:
+            collector.add(
+                diagnostic(
+                    DiagnosticCode.UNKNOWN_CONFIG_KEY,
+                    f"'{path}' is not supported by the builder",
+                    source=source.stem,
+                    hint="Remove the setting or consult the usage documentation.",
+                )
+            )
+    theme = source.parser.data.get("theme", {})
+    if isinstance(theme, Mapping):
+        if theme.get("name", "neon") != "neon":
+            collector.add(
+                diagnostic(
+                    DiagnosticCode.UNKNOWN_CONFIG_KEY,
+                    "Only the neon theme is supported",
+                    source=source.stem,
+                )
+            )
+        for feature in (
+            theme.get("features", [])
+            if isinstance(theme.get("features", []), list)
+            else []
+        ):
+            if isinstance(feature, str) and feature not in DEFAULT_THEME_FEATURES:
+                collector.add(
+                    diagnostic(
+                        DiagnosticCode.UNKNOWN_CONFIG_KEY,
+                        f"theme.features: '{feature}' is not supported",
+                        source=source.stem,
+                    )
+                )
+
+
+def _theme_features(
+    source: ConfigSource, collector: DiagnosticCollector
+) -> frozenset[str]:
+    theme = source.parser.data.get("theme", {})
+    features = theme.get("features") if isinstance(theme, Mapping) else None
+    if features is None:
+        return DEFAULT_THEME_FEATURES
+    if not isinstance(features, list) or not all(
+        isinstance(feature, str) for feature in features
+    ):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.INVALID_CONFIG_VALUE,
+                "'theme.features' must be a list of strings",
+                source=source.stem,
+            )
+        )
+        return DEFAULT_THEME_FEATURES
+    return frozenset(features)
 
 
 @dataclass(frozen=True, slots=True)
@@ -545,7 +630,7 @@ def resolve_config(
         overrides=_resolved_path(
             root, resolver.optional("theme.overrides", rtype=as_str)
         ),
-        features=DEFAULT_THEME_FEATURES,
+        features=_theme_features(source, collector),
         palette={},
         icons={},
         text=resolver.setting(

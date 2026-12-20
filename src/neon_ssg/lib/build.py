@@ -591,6 +591,7 @@ def build(config: Config, data: object) -> None:
                     )
                 ),
                 site_name=config.site.name,
+                features=config.theme.features,
                 description=config.site.description,
                 author=config.site.author,
                 copyright=config.site.copyright,
@@ -633,7 +634,15 @@ def build(config: Config, data: object) -> None:
                     )
                     for asset in scripts
                 ],
-                navigation=Markup(_navigation(nav, pages, path, outputs, indexes)),  # noqa: S704
+                navigation=Markup(  # noqa: S704
+                    _navigation(
+                        nav,
+                        pages,
+                        path,
+                        outputs,
+                        indexes if "nav.index_pages" in config.theme.features else {},
+                    )
+                ),
                 content=Markup(html),  # noqa: S704
             )
             target.write_text(rendered, encoding="utf-8")

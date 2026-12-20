@@ -315,3 +315,21 @@ A static error page is generated at `content.not_found` (default
 `404.html`). Configure the static host to serve it with HTTP status 404.
 For error pages served at arbitrary request URLs, configure `site.url` so
 the return link resolves to the deployed site root.
+
+## Configuration precedence
+
+Configuration files are merged by `dj_settings` from system, user and project
+tiers in that order. Each tier's `neon-ssg.yaml.d/` files override its base
+file alphabetically. Scalar values use CLI overrides where exposed, then
+`NEON_SSG__SECTION__SETTING` environment variables, merged files and defaults.
+For reproducible CI builds, control system/user configuration and environment
+variables alongside the checked-in project configuration.
+
+Supported settings are site name, description, author, copyright and URL;
+content roots, assets, path cleanup expressions, includes, navigation and
+error-page path; repository URL and name; theme logo, favicon, fonts and
+features; Markdown Mermaid; default language and default translation.
+The theme feature list can enable `search`, `code.copy` and
+`nav.index_pages`. Omitting the list enables all three.
+Unsupported settings produce warnings. Use `ssg build --strict` to treat
+warnings as build errors.

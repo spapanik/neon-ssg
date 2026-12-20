@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Changed
 
+- Diagnose unsupported configuration settings, honour supported theme features
+  and promote warnings with `ssg build --strict`.
+
 - Publish theme assets under the reserved `_neon/` output directory, using
   relative URLs for nested pages and sites deployed under a subpath.
 - Upgrade PyMdown Extensions to 12, ty to 1.0 and the supported `uv_build`

@@ -559,3 +559,23 @@ def test_translated_theme_output_paths(
     )
     with chdir(tmp_path), pytest.raises(BuildFailedError, match=message):
         BuildCommand(0).run()
+
+
+def test_unsupported_settings_warn_and_strict_fails(tmp_path: Path) -> None:
+    from neon_ssg.lib.diagnostics import NeonSSGWarning  # noqa: PLC0415
+
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/index.md").write_text("# Home", encoding="utf-8")
+    (tmp_path / "neon-ssg.yaml").write_text(
+        "theme:\n  features: [search.suggest]\n  unknown: true\n",
+        encoding="utf-8",
+    )
+    with chdir(tmp_path):
+        with pytest.warns(NeonSSGWarning) as warnings:
+            BuildCommand(0).run()
+        assert len(warnings) == 2
+        html = (tmp_path / "site/index.html").read_text(encoding="utf-8")
+        assert "search.js" not in html
+        assert "reading.js" not in html
+        with pytest.raises(BuildFailedError, match=r"theme\.unknown"):
+            BuildCommand(0, strict=True).run()

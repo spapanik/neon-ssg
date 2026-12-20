@@ -244,22 +244,7 @@ def test_the_default_extension_set_matches_the_spec() -> None:
 
 def test_the_default_feature_set_matches_the_spec() -> None:
     assert (
-        frozenset(
-            {
-                "code.copy",
-                "code.annotate",
-                "nav.breadcrumbs",
-                "nav.index_pages",
-                "nav.back_to_top",
-                "nav.tracking",
-                "toc.follow",
-                "search",
-                "search.suggest",
-                "search.share",
-                "content.tooltips",
-            }
-        )
-        == DEFAULT_THEME_FEATURES
+        frozenset({"code.copy", "nav.index_pages", "search"}) == DEFAULT_THEME_FEATURES
     )
 
 
