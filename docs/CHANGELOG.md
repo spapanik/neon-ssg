@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Fixed
 
+- Allow idle preview servers to handle shutdown signals on Windows.
 - Reject non-portable, case-insensitive and file/directory output collisions
   before publication, protecting source and project environment directories.
 - Discard superseded preview failures and report worker startup failures and

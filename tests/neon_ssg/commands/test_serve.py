@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import queue
 import signal
 import socket
 import subprocess
@@ -166,7 +167,7 @@ def test_supervisor_reports_errors_and_dependency_changes() -> None:
     server = MagicMock()
     server.server_port = 1234
     events = MagicMock()
-    events.get.side_effect = [False, True, KeyboardInterrupt]
+    events.get.side_effect = [queue.Empty, False, True, KeyboardInterrupt]
     events.empty.return_value = True
 
     def watch(
@@ -186,6 +187,7 @@ def test_supervisor_reports_errors_and_dependency_changes() -> None:
     ):
         ServeCommand(0, "127.0.0.1", 0).run()
     assert preview.rebuild.call_count == 2
+    events.get.assert_called_with(timeout=0.25)
     preview.invalidate.assert_called_once()
     preview.stop.assert_called_once()
     server.shutdown.assert_called_once()

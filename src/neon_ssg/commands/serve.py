@@ -83,7 +83,11 @@ class ServeCommand(BaseCommand):
                     SGRString(preview.error, is_error=True).print()
                 sync_required = False
                 while True:
-                    dependencies = events.get()
+                    # An indefinite queue wait can block signal handling on Windows.
+                    try:
+                        dependencies = events.get(timeout=0.25)
+                    except queue.Empty:
+                        continue
                     while not events.empty():
                         dependencies |= events.get_nowait()
                     sync_required |= dependencies
