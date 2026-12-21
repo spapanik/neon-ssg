@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ### Changed
 
+- Publish the project's documentation through GitHub Pages.
 - Synchronise the dedicated site environment at the start of each unlocked
   preview, respecting an existing dependency lockfile.
 - Decide whether to delegate by checking the current interpreter against the

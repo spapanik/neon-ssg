@@ -1,5 +1,6 @@
 site:
   name: Neon Static Site Generator
+  url: https://spapanik.github.io/neon-ssg/
   author: Stephanos Kuma
   copyright: "© 2026 Stephanos Kuma"
 

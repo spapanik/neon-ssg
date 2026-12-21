@@ -38,9 +38,9 @@ dependencies = [
 ]
 
 [project.urls]
-homepage = "https://neon-ssg.readthedocs.io/en/stable/"
+homepage = "https://spapanik.github.io/neon-ssg/"
 repository = "https://github.com/spapanik/neon-ssg/"
-documentation = "https://neon-ssg.readthedocs.io/en/stable/"
+documentation = "https://spapanik.github.io/neon-ssg/"
 
 [project.scripts]
 ssg = "neon_ssg.__main__:main"

@@ -5,7 +5,7 @@
 [![tests][tests_badge]][tests_url]
 [![license][licence_badge]][licence_url]
 [![codecov][codecov_badge]][codecov_url]
-[![readthedocs][readthedocs_badge]][readthedocs_url]
+[![documentation][pages_badge]][pages_url]
 [![pypi][pypi_badge]][pypi_url]
 [![downloads][pepy_badge]][pepy_url]
 [![build automation: yam][yam_badge]][yam_url]
@@ -34,11 +34,11 @@ project containing a `docs/` directory. The generated site is written to
 [tests_badge]: https://github.com/spapanik/neon-ssg/actions/workflows/tests.yml/badge.svg
 [tests_url]: https://github.com/spapanik/neon-ssg/actions/workflows/tests.yml
 [licence_badge]: https://img.shields.io/pypi/l/neon-ssg
-[licence_url]: https://neon-ssg.readthedocs.io/en/stable/LICENSE/
+[licence_url]: https://spapanik.github.io/neon-ssg/LICENSE/
 [codecov_badge]: https://codecov.io/github/spapanik/neon-ssg/graph/badge.svg?token=Q20F84BW72
 [codecov_url]: https://codecov.io/github/spapanik/neon-ssg
-[readthedocs_badge]: https://app.readthedocs.org/projects/neon-ssg/badge/?version=latest
-[readthedocs_url]: https://neon-ssg.readthedocs.io/en/latest/
+[pages_badge]: https://github.com/spapanik/neon-ssg/actions/workflows/pages.yml/badge.svg
+[pages_url]: https://spapanik.github.io/neon-ssg/
 [pypi_badge]: https://img.shields.io/pypi/v/neon-ssg
 [pypi_url]: https://pypi.org/project/neon-ssg
 [pepy_badge]: https://pepy.tech/badge/neon-ssg
@@ -47,5 +47,5 @@ project containing a `docs/` directory. The generated site is written to
 [yam_url]: https://github.com/spapanik/yamk
 [ruff_badge]: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/charliermarsh/ruff/main/assets/badge/v1.json
 [ruff_url]: https://github.com/charliermarsh/ruff
-[Documentation]: https://neon-ssg.readthedocs.io/en/stable/
-[Changelog]: https://neon-ssg.readthedocs.io/en/stable/CHANGELOG/
+[Documentation]: https://spapanik.github.io/neon-ssg/
+[Changelog]: https://spapanik.github.io/neon-ssg/CHANGELOG/
