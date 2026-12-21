@@ -7,12 +7,14 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "code-copy";
-        button.textContent = "Copy code";
+        button.setAttribute("aria-label", "Copy code");
+        button.title = "Copy code";
         const feedback = document.createElement("span");
         feedback.className = "copy-feedback";
         feedback.setAttribute("role", "status");
         block.before(wrapper);
         wrapper.append(button, feedback, block);
+        let feedbackTimer;
         button.addEventListener("click", async () => {
             try {
                 await navigator.clipboard.writeText(code.textContent);
@@ -25,6 +27,10 @@
                 selection.addRange(range);
                 feedback.textContent = "Code selected. Use your copy shortcut.";
             }
+            clearTimeout(feedbackTimer);
+            feedbackTimer = setTimeout(() => {
+                feedback.textContent = "";
+            }, 4000);
         });
     }
 })();

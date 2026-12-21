@@ -296,7 +296,8 @@ available when JavaScript or the search index is unavailable.
 
 ## Rich Markdown
 
-Fenced code blocks provide a Copy code button when JavaScript is available.
+Fenced code blocks provide a copy icon in the top corner when JavaScript is
+available.
 When clipboard access fails, the code is selected for manual copying.
 Code blocks and tables scroll horizontally on small screens.
 
