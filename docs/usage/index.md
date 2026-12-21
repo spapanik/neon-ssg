@@ -182,6 +182,7 @@ TypeScript compiler in watch mode separately and configure it to write to
 TypeScript sources can instead live outside the documentation directory.
 
 The theme can display a logo beside the site name and set a browser favicon.
+Sites without a configured favicon use the bundled neon icon.
 Specify their paths relative to the configured asset directory's `img/`
 subdirectory:
 

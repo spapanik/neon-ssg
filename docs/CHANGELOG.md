@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+### Added
+
+- Provide a default neon favicon for sites without a custom favicon.
+
 ### Changed
 
 - Synchronise the dedicated site environment at the start of each unlocked

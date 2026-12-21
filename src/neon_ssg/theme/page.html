@@ -15,8 +15,8 @@
 <link rel="stylesheet" href="{{ theme_url }}/neon.css">
 <link rel="stylesheet" href="{{ theme_url }}/syntax.css">
 <style>{{ font_css }}</style>
-{% if favicon %}<link rel="icon" href="{{ favicon }}">
-{% endif %}{% for css in stylesheets %}<link rel="stylesheet" href="{{ css }}">
+<link rel="icon" href="{{ favicon }}">
+{% for css in stylesheets %}<link rel="stylesheet" href="{{ css }}">
 {% endfor %}{% for js in scripts %}<script defer src="{{ js }}"></script>
 {% endfor %}{% if mermaid %}<script type="module">
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";

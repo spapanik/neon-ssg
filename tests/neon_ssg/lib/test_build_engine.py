@@ -185,6 +185,14 @@ def test_theme_assets_and_page_contents(site: Config, tmp_path: Path) -> None:
     assert 'href="nested/caf%C3%A9/"' in home
     assert 'href="../../_neon/neon.css"' in guide
     assert 'href="../../_neon/syntax.css"' in guide
+    assert '<link rel="icon" href="_neon/favicon.svg">' in home
+    assert '<link rel="icon" href="../../_neon/favicon.svg">' in guide
+    assert '<link rel="icon" href="_neon/favicon.svg">' in (
+        output / "404.html"
+    ).read_text(encoding="utf-8")
+    favicon = (output / "_neon/favicon.svg").read_text(encoding="utf-8")
+    for colour in ("#070F34", "#0313A6", "#9201CB", "#F715AB", "#34EDF3"):
+        assert colour in favicon
     assert 'src="../../_neon/appearance.js"' in guide
     assert 'id="neon-appearance"' in guide
     assert 'aria-label="Site navigation"' in guide
@@ -197,7 +205,7 @@ def test_theme_assets_and_page_contents(site: Config, tmp_path: Path) -> None:
     assert "tooltips.js" not in guide
     assert 'class="edit-page"' not in guide
     assert "__neon/status" not in guide
-    for asset in ("neon.css", "syntax.css", "appearance.js"):
+    for asset in ("neon.css", "syntax.css", "appearance.js", "favicon.svg"):
         assert (output / "_neon" / asset).is_file()
 
 

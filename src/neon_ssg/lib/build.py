@@ -688,7 +688,7 @@ def build(
             raise BuildFailedError(msg)
         generated.append(PurePosixPath("index.html"))
     _validate_portable_outputs(published + generated)
-    image_paths: dict[str, PurePosixPath] = {}
+    image_paths = {"favicon": THEME_ASSETS / "favicon.svg"}
     for name, value in (("logo", config.theme.logo), ("favicon", config.theme.favicon)):
         if value is not None:
             image_path = asset_root / "img" / value
@@ -696,6 +696,7 @@ def build(
                 msg = f"theme.{name}: image not found: {docs / image_path}"
                 raise BuildFailedError(msg)
             image_paths[name] = image_path
+    favicon_path = quote(str(image_paths["favicon"]), safe="/")
     stylesheets = sorted(
         path
         for path in files
@@ -831,15 +832,11 @@ def build(
                     if "logo" in image_paths
                     else None
                 ),
-                favicon=(
-                    quote(
-                        posixpath.relpath(
-                            str(image_paths["favicon"]), str(outputs[path].parent)
-                        ),
-                        safe="/",
-                    )
-                    if "favicon" in image_paths
-                    else None
+                favicon=quote(
+                    posixpath.relpath(
+                        str(image_paths["favicon"]), str(outputs[path].parent)
+                    ),
+                    safe="/",
                 ),
                 stylesheets=[
                     quote(
@@ -870,9 +867,18 @@ def build(
         error_page = staging / not_found
         error_page.parent.mkdir(parents=True, exist_ok=True)
         home = base_url or _relative_url(not_found, PurePosixPath("index.html"))
+        favicon_url = (
+            urljoin(base_url, favicon_path)
+            if base_url
+            else quote(
+                posixpath.relpath(str(image_paths["favicon"]), str(not_found.parent)),
+                safe="/",
+            )
+        )
         error_page.write_text(
             '<!doctype html><html><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<link rel="icon" href="{escape(favicon_url, quote=True)}">'
             f"<title>Page not found · {escape(config.site.name)}</title></head>"
             "<body><main><h1>Page not found</h1>"
             "<p>The requested page could not be found.</p>"
@@ -901,6 +907,7 @@ def build(
             safe_url = escape(url, quote=True)
             redirect.write_text(
                 '<!doctype html><html><head><meta charset="utf-8">'
+                f'<link rel="icon" href="{favicon_path}">'
                 f'<meta http-equiv="refresh" content="0; url={safe_url}">'
                 f'<title>Redirecting</title></head><body><a href="{safe_url}">'
                 "Continue to the documentation</a></body></html>",
