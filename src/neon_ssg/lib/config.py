@@ -48,6 +48,13 @@ DEFAULT_MARKDOWN_EXTENSIONS: Final[tuple[str, ...]] = (
 DEFAULT_THEME_FEATURES: Final[frozenset[str]] = frozenset(
     {"search", "code.copy", "nav.index_pages"}
 )
+SUPPORTED_THEME_FEATURES: Final[frozenset[str]] = DEFAULT_THEME_FEATURES | {
+    "nav.breadcrumbs",
+    "nav.back_to_top",
+    "nav.tracking",
+    "toc.follow",
+    "content.tooltips",
+}
 
 _SUPPORTED_KEYS: Final = {
     "site": frozenset({"name", "description", "author", "copyright", "url"}),
@@ -63,8 +70,10 @@ _SUPPORTED_KEYS: Final = {
             "nav",
         }
     ),
-    "repo": frozenset({"url", "name"}),
-    "theme": frozenset({"name", "logo", "favicon", "text", "code", "features"}),
+    "repo": frozenset({"url", "name", "provider", "branch", "edit_path"}),
+    "theme": frozenset(
+        {"name", "logo", "favicon", "text", "code", "features", "icons"}
+    ),
     "markdown": frozenset({"mermaid"}),
     "i18n": frozenset({"default", "locales"}),
     "translations": frozenset({"default", "alternate"}),
@@ -116,7 +125,7 @@ def check_supported_settings(
             if isinstance(theme.get("features", []), list)
             else []
         ):
-            if isinstance(feature, str) and feature not in DEFAULT_THEME_FEATURES:
+            if isinstance(feature, str) and feature not in SUPPORTED_THEME_FEATURES:
                 collector.add(
                     diagnostic(
                         DiagnosticCode.UNKNOWN_CONFIG_KEY,
@@ -145,6 +154,35 @@ def _theme_features(
         )
         return DEFAULT_THEME_FEATURES
     return frozenset(features)
+
+
+def _theme_icons(
+    source: ConfigSource, collector: DiagnosticCollector, resolver: _ScalarResolver
+) -> dict[str, str]:
+    theme = source.parser.data.get("theme", {})
+    icons = theme.get("icons", {}) if isinstance(theme, Mapping) else {}
+    if not isinstance(icons, Mapping):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.INVALID_CONFIG_VALUE,
+                "'theme.icons' must be a mapping",
+                source=source.stem,
+            )
+        )
+        return {}
+    for name in icons:
+        if name != "repo":
+            collector.add(
+                diagnostic(
+                    DiagnosticCode.UNKNOWN_CONFIG_KEY,
+                    f"theme.icons: unsupported icon {name!r}",
+                    source=source.stem,
+                )
+            )
+    repo_icon = resolver.optional(
+        "theme.icons.repo", rtype=as_str, validator=one_of("github")
+    )
+    return {} if repo_icon is None else {"repo": repo_icon}
 
 
 @dataclass(frozen=True, slots=True)
@@ -632,7 +670,7 @@ def resolve_config(
         ),
         features=_theme_features(source, collector),
         palette={},
-        icons={},
+        icons=_theme_icons(source, collector, resolver),
         text=resolver.setting(
             "theme.text", rtype=as_str, default="Roboto", validator=non_empty
         ),

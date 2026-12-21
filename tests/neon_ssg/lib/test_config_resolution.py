@@ -141,6 +141,17 @@ assets:
     assert collector.diagnostics == ()
 
 
+def test_repository_icon_scalar_precedence(tiers: Tiers) -> None:
+    _write(tiers.config(tiers.project), "theme:\n  icons: {repo: invalid}\n")
+    with mock.patch.dict(os.environ, {"NEON_SSG__THEME__ICONS__REPO": "github"}):
+        config, collector = _resolve()
+        assert config.theme.icons == {"repo": "github"}
+        assert collector.diagnostics == ()
+        config, collector = _resolve(cli_values={"theme.icons.repo": "invalid"})
+        assert config.theme.icons == {}
+        assert collector.has_errors
+
+
 def test_file_tiers_and_the_default_layer_are_respected(tiers: Tiers) -> None:
     _write(tiers.config(tiers.etc), "site:\n  author: System\n")
     _write(tiers.config(tiers.xdg), "site:\n  description: User\n")

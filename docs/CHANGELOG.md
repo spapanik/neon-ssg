@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+### Added
+
+- Show repository edit links and a configurable GitHub repository icon.
+- Provide optional breadcrumbs, back-to-top links, heading URL tracking,
+  a following table of contents and accessible content tooltips.
+
 ### Changed
 
 - Use a dedicated `.ssg-venv` for global launcher delegation, initialise it

@@ -31,11 +31,17 @@ from neon_ssg.lib.exceptions import BuildFailedError
 if TYPE_CHECKING:
     from xml.etree.ElementTree import Element
 
-    from neon_ssg.lib.config import Config
+    from neon_ssg.lib.config import Config, RepoConfig
 
 MARKER = ".neon-ssg"
 THEME_ROOT = Path(__file__).resolve().parent.parent / "theme"
 THEME_ASSETS = PurePosixPath("_neon")
+EDIT_ROUTES = {
+    "github": "edit/{branch}/{path}",
+    "gitlab": "-/edit/{branch}/{path}",
+    "codeberg": "_edit/branch/{branch}/{path}",
+    "bitbucket": "src/{branch}/{path}?mode=edit",
+}
 
 
 def _clean_component(
@@ -266,6 +272,7 @@ def _navigation(
     origin: PurePosixPath,
     outputs: dict[PurePosixPath, PurePosixPath] | None = None,
     indexes: dict[PurePosixPath, PurePosixPath] | None = None,
+    breadcrumbs: list[tuple[str, str | None]] | None = None,
 ) -> str:
     if not isinstance(entries, list):
         msg = "content.nav must be a list"
@@ -316,24 +323,31 @@ def _navigation(
             )
             children = value
             label = escape(title)
+            group_url = None
             if target is not None:
                 index_target = _navigation_target(target)[0]
-                url = escape(
-                    _relative_url(outputs[origin], outputs[index_target]), quote=True
-                )
+                group_url = _relative_url(outputs[origin], outputs[index_target])
+                url = escape(group_url, quote=True)
                 current = (
                     ' aria-current="page"'
                     if outputs[origin] == outputs[index_target]
                     else ""
                 )
                 label = f'<a href="{url}"{current}>{label}</a>'
+                if current and breadcrumbs is not None and not breadcrumbs:
+                    breadcrumbs.append((title, None))
                 children = [child for child in value if child != target]
             else:
                 label = f"<span>{label}</span>"
             if not children:
                 result.append(f"<li>{label}</li>")
                 continue
-            nested = _navigation(children, pages, origin, outputs, indexes)
+            nested_breadcrumbs: list[tuple[str, str | None]] = []
+            nested = _navigation(
+                children, pages, origin, outputs, indexes, nested_breadcrumbs
+            )
+            if breadcrumbs is not None and not breadcrumbs and nested_breadcrumbs:
+                breadcrumbs.extend([(title, group_url), *nested_breadcrumbs])
             opened = (
                 " open"
                 if 'aria-current="page"' in label
@@ -366,11 +380,41 @@ def _navigation(
                 current = (
                     ' class="current-section"' if fragment else ' aria-current="page"'
                 )
+                if not fragment and breadcrumbs is not None and not breadcrumbs:
+                    breadcrumbs.append((title, None))
             result.append(f'<li><a href="{url}"{current}>{escape(title)}</a></li>')
         else:
             msg = f"Invalid navigation entry: {item!r}"
             raise BuildFailedError(msg)
     return "<ul>" + "".join(result) + "</ul>"
+
+
+def _edit_url(
+    repo: RepoConfig | None, docs: Path, source: Path, root: Path
+) -> str | None:
+    if repo is None or repo.edit_path is None:
+        return None
+    if source.is_relative_to(docs):
+        source_path = source.relative_to(docs).as_posix()
+    elif source.is_relative_to(root) and docs.is_relative_to(root):
+        source_path = posixpath.relpath(
+            source.relative_to(root).as_posix(), docs.relative_to(root).as_posix()
+        )
+    else:
+        return None
+    relative = posixpath.normpath(str(repo.edit_path / source_path))
+    if relative == ".." or relative.startswith("../"):
+        return None
+    branch = quote(repo.branch, safe="")
+    path = quote(relative, safe="/")
+    route = EDIT_ROUTES.get(repo.provider or "")
+    if route is None:
+        return None
+    return (
+        repo.url.rstrip("/").removesuffix(".git")
+        + "/"
+        + route.format(branch=branch, path=path)
+    )
 
 
 class _Anchors(HTMLParser):
@@ -479,6 +523,19 @@ def build(
 ) -> None:
     if collector is None:
         collector = DiagnosticCollector()
+    if (
+        config.repo is not None
+        and config.repo.edit_path is not None
+        and config.repo.provider not in EDIT_ROUTES
+    ):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.UNKNOWN_CONFIG_KEY,
+                "'repo.edit_path' requires a supported repository provider",
+                source=config.config_stem,
+                hint="Set repo.provider to github, gitlab, codeberg or bitbucket.",
+            )
+        )
     docs = config.content.docs_root.resolve()
     output = config.content.site_root.resolve()
     if not docs.is_dir():
@@ -714,12 +771,14 @@ def build(
                     "kind": "page",
                 }
             )
+            breadcrumbs: list[tuple[str, str | None]] = []
             navigation = _navigation(
                 nav,
                 pages,
                 path,
                 outputs,
                 indexes if "nav.index_pages" in config.theme.features else {},
+                breadcrumbs,
             )
             anchors[outputs[path]] = _Anchors(html)
             references.extend(
@@ -750,6 +809,9 @@ def build(
                 author=config.site.author,
                 copyright=config.site.copyright,
                 repo=config.repo,
+                repo_icon=config.theme.icons.get("repo"),
+                edit_url=_edit_url(config.repo, docs, source, config.resolution_root),
+                breadcrumbs=breadcrumbs or [(title, None)],
                 canonical=urljoin(base_url, search_index[-1]["url"])
                 if base_url
                 else None,

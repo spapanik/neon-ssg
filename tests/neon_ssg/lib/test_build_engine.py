@@ -10,8 +10,15 @@ from xml.etree.ElementTree import Element, SubElement
 
 import pytest
 
-from neon_ssg.lib.build import _Links, _navigation, _relative_url, _safe_path, build
-from neon_ssg.lib.config import Config, resolve_config
+from neon_ssg.lib.build import (
+    _edit_url,
+    _Links,
+    _navigation,
+    _relative_url,
+    _safe_path,
+    build,
+)
+from neon_ssg.lib.config import Config, RepoConfig, resolve_config
 from neon_ssg.lib.diagnostics import DiagnosticCollector
 from neon_ssg.lib.exceptions import BuildFailedError
 from neon_ssg.lib.loader import discover
@@ -182,6 +189,13 @@ def test_theme_assets_and_page_contents(site: Config, tmp_path: Path) -> None:
     assert 'id="neon-appearance"' in guide
     assert 'aria-label="Site navigation"' in guide
     assert 'class="nav-menu" open' in guide
+    assert 'aria-label="Breadcrumb"' not in guide
+    assert 'class="back-to-top"' not in guide
+    assert "data-nav-tracking" not in guide
+    assert 'class="page-toc toc-follow"' not in guide
+    assert "navigation.js" not in guide
+    assert "tooltips.js" not in guide
+    assert 'class="edit-page"' not in guide
     assert "__neon/status" not in guide
     for asset in ("neon.css", "syntax.css", "appearance.js"):
         assert (output / "_neon" / asset).is_file()
@@ -209,6 +223,39 @@ def test_navigation_section_targets() -> None:
     assert 'href="./?view=full#examples" class="current-section"' in current
     assert current.count('aria-current="page"') == 2
     assert 'href="../../"' in current
+
+
+@pytest.mark.parametrize(
+    ("provider", "route"),
+    [
+        ("github", "edit/main/docs/fr/caf%C3%A9.md"),
+        ("gitlab", "-/edit/main/docs/fr/caf%C3%A9.md"),
+        ("codeberg", "_edit/branch/main/docs/fr/caf%C3%A9.md"),
+        ("bitbucket", "src/main/docs/fr/caf%C3%A9.md?mode=edit"),
+        ("custom", None),
+    ],
+)
+def test_source_edit_url(tmp_path: Path, provider: str, route: str | None) -> None:
+    repo = RepoConfig(
+        "https://example.com/repo/", "Repo", provider, "main", PurePosixPath("docs")
+    )
+    docs = tmp_path / "docs"
+    source = docs / "fr/café.md"
+    expected = f"https://example.com/repo/{route}" if route is not None else None
+    assert _edit_url(repo, docs, source, tmp_path) == expected
+
+
+def test_edit_url_omits_unmapped_sources(tmp_path: Path) -> None:
+    repo = RepoConfig(
+        "https://example.com/repo", "Repo", "github", "main", PurePosixPath(".")
+    )
+    root = tmp_path / "project"
+    docs = root / "docs"
+    assert _edit_url(repo, docs, root / "licence.md", root) is None
+    assert _edit_url(repo, docs, tmp_path / "external.md", root) is None
+    assert (
+        _edit_url(replace(repo, edit_path=None), docs, docs / "index.md", root) is None
+    )
 
 
 @pytest.mark.parametrize(

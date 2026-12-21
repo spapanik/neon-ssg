@@ -138,4 +138,19 @@ main details > summary { cursor: pointer; font-weight: 700; }
 .task-list-item { list-style: none; }
 
 .site-header .repository { color: var(--header-text); }
+.repository { display: inline-flex; align-items: center; gap: .4rem; }
+.breadcrumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; list-style: none; padding: 0; margin: 0 0 .7rem; color: var(--muted); }
+.breadcrumbs li { display: flex; align-items: center; gap: .3rem; }
+.breadcrumbs li + li::before { content: "/"; color: var(--muted); }
+.breadcrumbs a { padding: 0; color: var(--accent); }
+.edit-page { display: inline-block; font-size: .85rem; margin-block-end: .7rem; }
+.toc-follow a[aria-current="location"] { color: var(--accent); background: var(--accent-surface); font-weight: 700; }
+@media (min-width: 70.01rem) {
+    .toc-follow { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+}
+.back-to-top { display: inline-block; margin-block-start: 1.5rem; padding: .45rem .8rem; color: var(--accent); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: .85rem; text-decoration: none; }
+.back-to-top.floating { position: fixed; inset-inline-end: 1rem; inset-block-end: 1rem; z-index: 3; }
+.back-to-top[hidden] { display: none; }
+.tooltip-trigger { text-decoration-style: dotted; }
+.content-tooltip { position: fixed; z-index: 4; max-width: min(20rem, calc(100vw - 1rem)); padding: .4rem .65rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); font-size: .85rem; line-height: 1.4; overflow-wrap: anywhere; }
 .site-footer { padding: 1rem clamp(1rem, 4vw, 3rem); border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; }

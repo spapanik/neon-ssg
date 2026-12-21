@@ -58,6 +58,13 @@ Duplicate page links are retained and all links to the current page without
 a fragment receive `aria-current="page"`. Section links to the current page
 are visually distinguished and expand their parent groups.
 
+Enable `nav.breadcrumbs` in `theme.features` to display the configured
+hierarchy above the article. The first configured page entry supplies the
+breadcrumb when there are duplicate links. `nav.back_to_top` adds a return
+link that becomes a floating control when scrolling with JavaScript.
+`nav.tracking` updates the URL fragment to the heading reached while scrolling
+without creating additional history entries.
+
 Markdown links to other Markdown pages are rewritten to their generated HTML
 paths. Missing linked pages and navigation targets fail the build. Other files
 are copied as assets. `index.md` and `README.md` produce `index.html` in their
@@ -285,6 +292,8 @@ IDs as Python Markdown's built-in table of contents extension, including
 unique IDs for repeated headings and explicit IDs set with attribute lists.
 The list can be collapsed and moves above the article on narrower screens.
 Pages without headings omit this navigation.
+Enable `toc.follow` to mark the current heading in the table of contents and
+keep its link in view in the sticky sidebar on wide screens.
 
 ## Search
 
@@ -304,11 +313,21 @@ Code blocks and tables scroll horizontally on small screens.
 The theme styles Python Markdown tables, PyMdown admonitions, collapsible
 details, tabs, task lists and highlighted code in both colour schemes.
 Other built-in extensions retain their normal Markdown output.
+Enable `content.tooltips` to display title attributes, including Markdown
+abbreviation definitions, on hover or keyboard focus. With JavaScript
+disabled, the original title attributes remain available.
 
 ## Site identity and deployment
 
 Set `site.description`, `site.author` and `site.copyright` to display site
 metadata, and `repo.url` and optionally `repo.name` to show a repository link.
+Set `repo.branch` (default `main`) and `repo.edit_path` (the documentation
+directory relative to the repository) to show an edit link on each page.
+The links use original source paths, including translated content and
+included files within the same repository. GitHub, GitLab, Codeberg and
+Bitbucket repository URLs are supported; `repo.provider` can explicitly
+select a provider for self-hosted repositories. For a GitHub repository,
+`theme.icons.repo: github` displays the GitHub icon beside its name.
 Supply an HTTP(S) `site.url` including any deployment subpath to generate
 canonical page links and `sitemap.xml`.
 
@@ -328,10 +347,13 @@ variables alongside the checked-in project configuration.
 
 Supported settings are site name, description, author, copyright and URL;
 content roots, assets, path cleanup expressions, includes, navigation and
-error-page path; repository URL and name; theme logo, favicon, fonts and
-features; Markdown Mermaid; default language and default translation.
-The theme feature list can enable `search`, `code.copy` and
-`nav.index_pages`. Omitting the list enables all three.
+error-page path; repository URL, name, provider, branch and edit path;
+theme logo, favicon, fonts, repository icon and features; Markdown Mermaid;
+default language and default translation.
+The theme feature list can enable `search`, `code.copy`, `nav.index_pages`,
+`nav.breadcrumbs`, `nav.back_to_top`, `nav.tracking`, `toc.follow` and
+`content.tooltips`. Omitting the list enables search, code copying and
+navigation index pages.
 Unsupported settings produce warnings. Use `ssg build --strict` to treat
 warnings as build errors.
 

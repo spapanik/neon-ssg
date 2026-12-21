@@ -30,16 +30,11 @@ theme:
     repo: github
 
   features:
-    - code.annotate
     - code.copy
     - nav.breadcrumbs
     - nav.index_pages
     - nav.back_to_top
     - nav.tracking
-    - nav.instant
-    - nav.instant_progress
     - toc.follow
     - search
-    - search.suggest
-    - search.share
     - content.tooltips

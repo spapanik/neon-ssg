@@ -583,6 +583,70 @@ def test_unsupported_settings_warn_and_strict_fails(tmp_path: Path) -> None:
             BuildCommand(0, strict=True).run()
 
 
+def test_extended_theme_features_and_repository_links(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    (docs / "guide").mkdir(parents=True)
+    (docs / "index.md").write_text("# Home", encoding="utf-8")
+    (docs / "guide/index.md").write_text("# Guide", encoding="utf-8")
+    (docs / "guide/café.md").write_text(
+        "# Café\n\n## Details\n\nHTML\n\n*[HTML]: HyperText Markup Language",
+        encoding="utf-8",
+    )
+    (tmp_path / "LICENSE.md").write_text("# Licence", encoding="utf-8")
+    (tmp_path / "neon-ssg.yaml").write_text(
+        "repo:\n  url: https://github.com/example/site/\n  branch: release/v1\n"
+        "  edit_path: docs/\ntheme:\n  icons: {repo: github}\n"
+        "  features: [nav.index_pages, nav.breadcrumbs, nav.back_to_top, "
+        "nav.tracking, toc.follow, content.tooltips]\n"
+        "content:\n  include: [{src: ../LICENSE.md, as: licence.md}]\n"
+        "  nav:\n    - Home: index.md\n    - Guide:\n        - guide/index.md\n"
+        "        - Café: guide/café.md\n        - Duplicate: guide/café.md\n",
+        encoding="utf-8",
+    )
+    with chdir(tmp_path):
+        BuildCommand(0, strict=True).run()
+    site = tmp_path / "site"
+    page = (site / "guide/café/index.html").read_text(encoding="utf-8")
+    assert 'aria-label="Breadcrumb"' in page
+    assert '<a href="../">Guide</a>' in page
+    assert '<span aria-current="page">Café</span>' in page
+    assert 'class="page-toc toc-follow"' in page
+    assert "data-nav-tracking" in page
+    assert 'href="#">↑ Back to top' in page
+    assert 'src="../../_neon/navigation.js"' in page
+    assert 'src="../../_neon/tooltips.js"' in page
+    assert '<abbr title="HyperText Markup Language">HTML</abbr>' in page
+    assert '<svg aria-hidden="true"' in page
+    assert (
+        "https://github.com/example/site/edit/release%2Fv1/docs/guide/caf%C3%A9.md"
+        in page
+    )
+    licence = (site / "licence/index.html").read_text(encoding="utf-8")
+    assert "https://github.com/example/site/edit/release%2Fv1/LICENSE.md" in licence
+    assert '<span aria-current="page">Licence</span>' in licence
+
+
+@pytest.mark.parametrize("icons", ["false", "{other: github}", "{repo: other}"])
+def test_invalid_theme_icons(tmp_path: Path, icons: str) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/index.md").write_text("# Home", encoding="utf-8")
+    (tmp_path / "neon-ssg.yaml").write_text(
+        f"theme:\n  icons: {icons}\n", encoding="utf-8"
+    )
+    with chdir(tmp_path), pytest.raises(BuildFailedError, match=r"theme\.icons"):
+        BuildCommand(0, strict=True).run()
+
+
+def test_edit_path_requires_supported_provider(tmp_path: Path) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/index.md").write_text("# Home", encoding="utf-8")
+    (tmp_path / "neon-ssg.yaml").write_text(
+        "repo:\n  url: https://example.com/repo\n  edit_path: docs/\n", encoding="utf-8"
+    )
+    with chdir(tmp_path), pytest.raises(BuildFailedError, match=r"repo\.edit_path"):
+        BuildCommand(0, strict=True).run()
+
+
 @pytest.mark.parametrize(
     "config",
     [
