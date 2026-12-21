@@ -15,6 +15,7 @@ EXCLUDED = frozenset(
     {
         ".venv",
         ".ssg-venv",
+        ".ssg-uv",
         ".git",
         ".hg",
         ".svn",

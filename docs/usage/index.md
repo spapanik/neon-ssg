@@ -12,7 +12,7 @@ to `site/`. The output directory must not overlap the source directory. A
 non-empty output directory is only replaced if it contains a `.neon-ssg` marker
 from an earlier build. A failed render leaves the earlier output available.
 
-The defaults can be changed in `neon-ssg.yaml` using `content.docs_root`
+The defaults can be changed in `.neon/ssg.yaml` using `content.docs_root`
 and `content.site_root`. These paths are relative to the configuration
 directory. Hidden files and directories in the documentation tree are skipped.
 
@@ -24,7 +24,7 @@ content:
 
 ## Navigation
 
-Create `neon-ssg.yaml` to set the site name and navigation. Entries point to
+Create `.neon/ssg.yaml` to set the site name and navigation. Entries point to
 Markdown paths relative to the documentation directory; groups can be nested.
 If navigation is omitted, all Markdown pages are listed in path order.
 Navigation groups can be expanded and collapsed without JavaScript. The
@@ -248,7 +248,7 @@ fonts are copied into the site and use relative URLs, including on nested pages.
 
 ## Mermaid diagrams
 
-Enable Mermaid rendering in `neon-ssg.yaml`:
+Enable Mermaid rendering in `.neon/ssg.yaml`:
 
 ```yaml
 markdown:
@@ -338,9 +338,23 @@ the return link resolves to the deployed site root.
 
 ## Configuration precedence
 
+The builder accepts two project configuration locations, in descending
+order of priority:
+
+1. `.neon/ssg.yaml`
+2. `neon-ssg.yaml` (deprecated, to be removed in v1.0)
+
+When both files exist, the highest-priority one is selected. Relative
+paths in either location resolve from the project directory, including
+when the configuration lives inside `.neon/`. Running a command from that
+configuration directory or passing it as `--project-dir` uses its parent as
+the project root.
+
 Configuration files are merged by `dj_settings` from system, user and project
-tiers in that order. Each tier's `neon-ssg.yaml.d/` files override its base
-file alphabetically. Scalar values use CLI overrides where exposed, then
+tiers in that order. The system and user tiers continue to use
+`neon-ssg.yaml` in the `neon-ssg` namespace. Each tier's matching `.yaml.d/`
+directory overrides its base file alphabetically (for example,
+`.neon/ssg.yaml.d/`). Scalar values use CLI overrides where exposed, then
 `NEON_SSG__SECTION__SETTING` environment variables, merged files and defaults.
 For reproducible CI builds, control system/user configuration and environment
 variables alongside the checked-in project configuration.
@@ -361,7 +375,7 @@ warnings as build errors.
 
 The preview supervisor watches the project tree, configured external docs
 and include directories found at startup, excluding the output directory,
-virtual environments (`.ssg-venv` and `.venv`) and common caches. Changes are
+virtual environments (`.ssg-venv`, `.ssg-uv` and `.venv`) and common caches. Changes are
 batched by the watcher and builds run serially in fresh Python workers. Edits during a build
 invalidate that generation and queue another build. Reload occurs only
 after successful publication. The previous site remains available during

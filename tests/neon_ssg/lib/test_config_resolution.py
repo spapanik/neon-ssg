@@ -170,10 +170,11 @@ def test_file_tiers_and_the_default_layer_are_respected(tiers: Tiers) -> None:
     assert collector.diagnostics == ()
 
 
+@pytest.mark.parametrize("name", [CONFIG_FILENAME, ".neon/ssg.yaml"])
 def test_environment_beats_the_file_and_cli_beats_the_environment(
-    tiers: Tiers,
+    tiers: Tiers, name: str
 ) -> None:
-    _write(tiers.config(tiers.project), "site:\n  name: File\n")
+    _write(tiers.project / name, "site:\n  name: File\n")
     with mock.patch.dict(os.environ, {"NEON_SSG__SITE__NAME": "Environment"}):
         environment, _ = _resolve()
         cli, _ = _resolve(cli_values={"site.name": "CLI"})

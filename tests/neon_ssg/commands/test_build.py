@@ -104,6 +104,41 @@ def test_configuration_error_and_output_override(tmp_path: Path) -> None:
     assert (tmp_path / "custom" / ".neon-ssg").exists()
 
 
+def test_nested_configuration_builds_relative_to_project_root(tmp_path: Path) -> None:
+    (tmp_path / ".neon").mkdir()
+    (tmp_path / "manual").mkdir()
+    (tmp_path / "manual/index.md").write_text("# Home", encoding="utf-8")
+    config = tmp_path / ".neon/ssg.yaml"
+    config.write_text(
+        "site:\n  name: Preferred\ncontent:\n"
+        "  docs_root: manual\n  site_root: public\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "neon-ssg.yaml").write_text(
+        "content:\n  docs_root: missing\n", encoding="utf-8"
+    )
+    with chdir(tmp_path / "manual"), patch("sys.argv", ["ssg", "build", "--strict"]):
+        main()
+    assert "Preferred" in (tmp_path / "public/index.html").read_text(encoding="utf-8")
+    (tmp_path / "manual/index.md").write_text("# Updated", encoding="utf-8")
+    with chdir(config.parent):
+        BuildCommand(0, strict=True).run()
+    assert "Updated" in (tmp_path / "public/index.html").read_text(encoding="utf-8")
+    (tmp_path / "manual/index.md").write_text("# Explicit", encoding="utf-8")
+    with (
+        chdir(tmp_path),
+        patch("sys.argv", ["ssg", "build", "--project-dir", ".neon", "--strict"]),
+    ):
+        main()
+    assert "Explicit" in (tmp_path / "public/index.html").read_text(encoding="utf-8")
+    with (
+        chdir(tmp_path),
+        pytest.raises(BuildFailedError, match="environment directory"),
+    ):
+        BuildCommand(0, site_root=config.parent).run()
+    assert config.is_file()
+
+
 def test_main_reports_build_failure(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
@@ -312,6 +347,9 @@ def test_theme_images_use_configured_assets_on_nested_pages(tmp_path: Path) -> N
     assert '<link rel="icon" href="01-brand/img/icons/favicon.svg">' in home
     assert '<img src="../01-brand/img/my%20logo.svg" alt="">' in guide
     assert '<link rel="icon" href="../01-brand/img/icons/favicon.svg">' in guide
+    assert '<link rel="icon" href="01-brand/img/icons/favicon.svg">' in (
+        tmp_path / "site/404.html"
+    ).read_text(encoding="utf-8")
     assert (tmp_path / "site/01-brand/img/my logo.svg").is_file()
 
 

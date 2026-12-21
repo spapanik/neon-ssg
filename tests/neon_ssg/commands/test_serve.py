@@ -46,6 +46,9 @@ def _until(check: Callable[[], bool]) -> None:
 def test_serve_rebuilds_and_recovers(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
     docs.mkdir()
+    preferred = tmp_path / ".neon/ssg.yaml"
+    preferred.parent.mkdir()
+    preferred.write_text("site:\n  name: Initial configuration\n", encoding="utf-8")
     page = docs / "index.md"
     page.write_text("# First", encoding="utf-8")
     with closing(socket.socket()) as sock:
@@ -65,7 +68,7 @@ def test_serve_rebuilds_and_recovers(tmp_path: Path) -> None:
                     f"ServeCommand(0, '127.0.0.1', {port}).run()"
                 ),
             ],
-            cwd=tmp_path,
+            cwd=preferred.parent,
             stdout=subprocess.DEVNULL,
             stderr=log,
             creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
@@ -110,6 +113,16 @@ def test_serve_rebuilds_and_recovers(tmp_path: Path) -> None:
                     and extra_deleted()
                 )
             )
+            legacy = tmp_path / "neon-ssg.yaml"
+            legacy.write_text("site:\n  name: Legacy configuration\n", encoding="utf-8")
+            preferred.unlink()
+            _until(lambda: b"Legacy configuration" in get("/"))
+            preferred.write_text(
+                "site:\n  name: Preferred configuration\n", encoding="utf-8"
+            )
+            _until(lambda: b"Preferred configuration" in get("/"))
+            preferred.unlink()
+            _until(lambda: b"Legacy configuration" in get("/"))
             (tmp_path / "uv.lock").write_text("changed", encoding="utf-8")
             _until(lambda: status()["error"] is not None)
             assert "restart" in str(status()["error"])

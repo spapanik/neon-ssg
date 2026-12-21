@@ -60,26 +60,35 @@ Support both of these workflows:
 
 The site environment contains the selected version of `neon-ssg` and all plugin
 dependencies. Different sites may pin different generator and plugin versions.
-Global packages must not leak into project plugin resolution.
+Packages from the launcher environment must not leak into a delegated build.
 
 - Discover the site root deterministically from the working directory and a
   documented project marker; support an explicit project-directory override.
-- Use `.ssg-venv` for global launcher delegation, keeping the project's ordinary
-  `.venv` independent. An explicit project installation may run directly in
-  `.venv`. Never silently select an unrelated activated environment over the
-  site's configured environment.
+- Execute directly when the running interpreter satisfies the site's declared
+  runtime dependency requirements, including the generator and plugin packages
+  and their dependencies. Compare installed distribution metadata, including
+  version constraints, markers, extras and declared source identities. Use
+  `.ssg-venv` for delegation when those requirements cannot be satisfied in the
+  current interpreter. Keep other environments independent.
 - An activated venv does not automatically change a global command's interpreter.
-  Explicitly delegate into the selected project environment.
+  Inspect the interpreter that actually runs the launcher.
 - Prefer delegating through `uv run` with an explicit project root rather than
   manually modifying `sys.path` or activating an environment in a shell.
 - Prevent delegation loops. A worker must use the selected project interpreter,
   including after restarts, and execute a dedicated internal entry point.
 - Do not change the global installation to satisfy a site's dependencies.
-- Initialise a missing dedicated environment on the first unlocked `ssg serve`.
-  Otherwise keep dependency installation and lockfile changes in explicit setup
-  or plugin management operations. Locked CI builds must fail clearly on missing
-  or inconsistent dependencies rather than silently update the lockfile.
+- Use `uv venv` for site environments. When uv is unavailable, create a separate
+  `.ssg-uv` tool environment with Python's `venv` module and install uv with its
+  `pip3`. Use uv for all site dependency resolution and installation.
+- Synchronise the dedicated environment once at startup for unlocked `ssg serve`.
+  Respect an existing lockfile and create one if absent. Keep dependency
+  installation and lockfile updates in explicit setup or plugin management
+  operations otherwise. Locked CI builds must fail clearly on missing or
+  inconsistent dependencies rather than silently update the lockfile.
 - Do not synchronise dependencies on every file-watcher event.
+- For locked commands, use uv to check the current interpreter against the
+  runtime dependency set selected by the lockfile. Delegate only if it cannot
+  satisfy that set and the dedicated environment is already synchronised.
 
 Use `pyproject.toml` and `uv.lock` for Python dependencies. Do not introduce a
 second dependency resolver or a redundant plugin lockfile. Keep site
@@ -87,8 +96,9 @@ configuration distinct from dependency metadata.
 
 ## Site configuration and authoring
 
-- Preserve the existing `neon-ssg.yaml` configuration convention and the
-  `NEON_SSG` environment namespace. Configuration currently uses `dj_settings`
+- Prefer `.neon/ssg.yaml` for project configuration. Support `neon-ssg.yaml`
+  as a deprecated fallback until v1.0, when it will be removed.
+  Preserve the `NEON_SSG` environment namespace. Configuration uses `dj_settings`
   to merge system, user and project file tiers, with later override files;
   scalar resolution also accepts environment and CLI values. Preserve and test
   precedence when extending it. Make the effective inputs clear so CI builds
@@ -183,7 +193,7 @@ plugin failure cannot prevent it from observing the next edit.
 - Reload Python code by replacing the worker. Do not rely on `importlib.reload`
   to reconstruct plugin instances, module references or global state.
 - Watch configured local plugin source roots, including declared editable
-  sources outside the site root. Exclude `.ssg-venv`, `.venv`, output, caches
+  sources outside the site root. Exclude `.ssg-venv`, `.ssg-uv`, `.venv`, output, caches
   and VCS data.
 - Debounce changes and serialise builds. Coalesce edits received during a build
   into a subsequent build; never lose an edit or let stale output replace newer

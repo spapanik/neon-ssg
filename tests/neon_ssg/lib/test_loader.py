@@ -56,6 +56,57 @@ def test_a_project_config_is_discovered_without_flags(tiers: Tiers) -> None:
     assert source.stem == Path.cwd() / CONFIG_FILENAME
 
 
+def test_preferred_config_takes_priority(tiers: Tiers) -> None:
+    legacy = _write(
+        tiers.config(tiers.project), "site:\n  name: legacy\n  author: lower\n"
+    )
+    nested = _write(tiers.project / ".neon/ssg.yaml", "site:\n  name: nested\n")
+    source = discover()
+    assert source.stem == nested
+    assert source.resolution_root == tiers.project
+    assert source.parser.data == {"site": {"name": "nested"}}
+    assert discover(nested).resolution_root == tiers.project
+    with chdir(nested.parent):
+        assert discover().stem == nested
+        assert discover().resolution_root == tiers.project
+    nested.unlink()
+    assert discover().stem == legacy
+
+
+def test_only_supported_config_locations_are_discovered(tiers: Tiers) -> None:
+    _write(tiers.project / ".neon-ssg.yaml", "site:\n  name: ignored\n")
+    _write(tiers.project / "mkdocs.yaml", "site:\n  name: ignored\n")
+    assert discover().parser.data == {}
+
+
+def test_hidden_config_preserves_operator_tiers_and_overrides(tiers: Tiers) -> None:
+    _write(
+        tiers.config(tiers.etc),
+        "site:\n  name: system\n  author: system\n  copyright: system\n",
+    )
+    user = _write(tiers.config(tiers.xdg), "site:\n  name: user\n  author: user\n")
+    _write(user.with_suffix(".yaml.d") / "01.yaml", "site:\n  author: override\n")
+    project = _write(tiers.project / ".neon/ssg.yaml", "site:\n  name: project\n")
+    _write(project.with_suffix(".yaml.d") / "01.yaml", "site:\n  name: first\n")
+    _write(project.with_suffix(".yaml.d") / "02.yaml", "site:\n  name: second\n")
+    assert discover().parser.data == {
+        "site": {"name": "second", "author": "override", "copyright": "system"}
+    }
+
+
+def test_invalid_preferred_configuration_does_not_fall_back(tiers: Tiers) -> None:
+    _write(tiers.project / CONFIG_FILENAME, "site:\n  name: valid\n")
+    preferred = _write(tiers.project / ".neon/ssg.yaml", "site: [invalid\n")
+    with pytest.raises(UnreadableConfigError, match=r"ssg\.yaml"):
+        discover()
+    with (
+        mock.patch.object(os, "access", return_value=False),
+        pytest.raises(UnreadableConfigError, match="not readable"),
+    ):
+        discover()
+    assert preferred.is_file()
+
+
 def test_no_config_anywhere_is_not_an_error(tiers: Tiers) -> None:
     assert discover().parser.data == {}
     assert tiers.project.exists()

@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
 
 from neon_ssg.__version__ import __version__
 from neon_ssg.lib.exceptions import BuildFailedError
-from neon_ssg.lib.loader import CONFIG_FILENAME
+from neon_ssg.lib.loader import (
+    PROJECT_CONFIG_PATH,
+    config_directory_root,
+    project_config,
+)
+from neon_ssg.lib.requirements import project_requirements, requirements_satisfied
 
 SSG_ENVIRONMENT = ".ssg-venv"
+UV_BOOTSTRAP_ENVIRONMENT = ".ssg-uv"
 
 
 def project_root(directory: Path | None = None) -> Path:
@@ -23,17 +27,21 @@ def project_root(directory: Path | None = None) -> Path:
         if not root.is_dir():
             msg = f"Project directory does not exist: {root}"
             raise BuildFailedError(msg)
-        return root
+        return config_directory_root(root)
     cwd = Path.cwd().resolve()
     return next(
-        (root for root in (cwd, *cwd.parents) if (root / CONFIG_FILENAME).is_file()),
+        (root for root in (cwd, *cwd.parents) if project_config(root) is not None),
         cwd,
     )
 
 
 def initialise(root: Path) -> None:
+    root = config_directory_root(root)
+    if existing := project_config(root):
+        msg = f"Cannot initialise a project over existing file: {existing}"
+        raise BuildFailedError(msg)
     files = {
-        root / CONFIG_FILENAME: "site:\n  name: My documentation\n",
+        root / PROJECT_CONFIG_PATH: "site:\n  name: My documentation\n",
         root / "docs/index.md": "# My documentation\n\nWelcome to your site.\n",
         root / "pyproject.toml": (
             '[project]\nname = "documentation-site"\nversion = "0.1.0"\n'
@@ -49,100 +57,170 @@ def initialise(root: Path) -> None:
     for path, text in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    sys.stdout.write("Project created. Run ssg serve to initialise its environment.\n")
+    sys.stdout.write("Project created. Run ssg serve to start the preview.\n")
 
 
-def managed_project(root: Path) -> bool:
-    metadata = root / "pyproject.toml"
-    if not (root / CONFIG_FILENAME).is_file() or not metadata.is_file():
-        return False
-    try:
-        with metadata.open("rb") as file:
-            project = tomllib.load(file).get("project", {})
-    except (OSError, tomllib.TOMLDecodeError) as exc:
-        msg = f"Cannot read project dependency metadata at {metadata}: {exc}"
-        raise BuildFailedError(msg) from exc
-    if project.get("name") == "neon-ssg":
-        return True
-    return any(
-        re.match(r"^neon[-_.]+ssg(?:\s|\[|[<>=!~@;]|$)", dependency, re.IGNORECASE)
-        for dependency in project.get("dependencies", [])
-    )
+def in_delegated_environment(root: Path) -> bool:
+    return Path(sys.prefix).resolve() == (root / SSG_ENVIRONMENT).resolve()
 
 
-def in_project_environment(root: Path, *, dedicated: bool = False) -> bool:
-    prefix = Path(sys.prefix).resolve()
-    return prefix == (root / SSG_ENVIRONMENT).resolve() or (
-        not dedicated and prefix == (root / ".venv").resolve()
-    )
-
-
-def _uv() -> str:
-    executable = shutil.which("uv")
-    if executable is None:
-        msg = "uv is required for project execution. Install uv and run uv sync."
-        raise BuildFailedError(msg)
-    return executable
+def _venv_executable(environment: Path, name: str) -> Path:
+    if os.name == "nt":
+        return environment / "Scripts" / f"{name}.exe"
+    return environment / "bin" / name
 
 
 def _environment(path: Path) -> dict[str, str]:
     environment = dict(os.environ)
-    environment.pop("VIRTUAL_ENV", None)
-    environment.pop("UV_PROJECT", None)
-    environment.pop("UV_ACTIVE", None)
+    for name in ("VIRTUAL_ENV", "UV_PROJECT", "UV_ACTIVE", "PYTHONPATH", "PYTHONHOME"):
+        environment.pop(name, None)
     environment["UV_PROJECT_ENVIRONMENT"] = str(path)
     return environment
 
 
-def check_environment(root: Path, *, environment: Path | None = None) -> None:
-    if environment is None:
-        environment = (
-            root / ".venv"
-            if Path(sys.prefix).resolve() == (root / ".venv").resolve()
-            else root / SSG_ENVIRONMENT
+def _run_setup(command: list[str], root: Path, environment: Path, message: str) -> None:
+    try:
+        result = subprocess.run(  # noqa: S603
+            command, cwd=root, env=_environment(environment), check=False
         )
-    dedicated = environment.name == SSG_ENVIRONMENT
-    sync_hint = (
-        f"Set UV_PROJECT_ENVIRONMENT={SSG_ENVIRONMENT} and run uv sync --no-dev"
-        if dedicated
-        else "Run uv sync"
-    )
-    if not (root / "uv.lock").is_file() or not environment.is_dir():
-        msg = f"Project environment is missing at {environment}. {sync_hint} first."
+    except OSError as exc:
+        raise BuildFailedError(message) from exc
+    if result.returncode:
+        raise BuildFailedError(message)
+
+
+def _validate_environment_path(environment: Path) -> None:
+    if environment.is_symlink() or (
+        environment.exists()
+        and (
+            not environment.is_dir()
+            or (
+                not (environment / "pyvenv.cfg").is_file()
+                and any(environment.iterdir())
+            )
+        )
+    ):
+        msg = f"Refusing to use a non-project environment at {environment}."
         raise BuildFailedError(msg)
-    command = [_uv(), "sync", "--locked", "--check", "--project", str(root)]
-    if dedicated:
-        command.append("--no-dev")
+
+
+def _uv(root: Path) -> str:
+    executable = shutil.which("uv")
+    if executable is not None:
+        return executable
+    tools = root / UV_BOOTSTRAP_ENVIRONMENT
+    _validate_environment_path(tools)
+    uv = _venv_executable(tools, "uv")
+    if uv.is_file():
+        return str(uv)
+    pip3 = _venv_executable(tools, "pip3")
+    if not pip3.is_file():
+        python = shutil.which("python3") or sys.executable
+        _run_setup(
+            [python, "-m", "venv", str(tools)],
+            root,
+            tools,
+            f"Could not create the uv bootstrap environment at {tools}.",
+        )
+    _run_setup(
+        [str(pip3), "install", "uv"],
+        root,
+        tools,
+        f"Could not install uv with pip3 in {tools}.",
+    )
+    if not uv.is_file():
+        msg = f"The uv executable was not installed at {uv}."
+        raise BuildFailedError(msg)
+    return str(uv)
+
+
+def _lock_matches(root: Path, environment: Path, *, exact: bool) -> bool:
+    command = [
+        _uv(root),
+        "sync",
+        "--locked",
+        "--check",
+        "--no-dev",
+        "--project",
+        str(root),
+    ]
+    if not exact:
+        command.append("--inexact")
     result = subprocess.run(  # noqa: S603
         command,
         cwd=root,
         env=_environment(environment),
         check=False,
+        capture_output=not exact,
     )
-    if result.returncode:
-        msg = f"Project environment is inconsistent. {sync_hint} --locked and retry."
+    return result.returncode == 0
+
+
+def needs_delegation(root: Path, *, locked: bool) -> bool:
+    project = project_requirements(root)
+    if locked:
+        if project is None or not (root / "uv.lock").is_file():
+            msg = (
+                "Locked execution requires a project declaring neon-ssg "
+                "and an existing uv.lock."
+            )
+            raise BuildFailedError(msg)
+        return not _lock_matches(root, Path(sys.prefix).resolve(), exact=False)
+    if project is None or requirements_satisfied(project):
+        return False
+    if (project.sources or any(req.url for req in project.dependencies)) and (
+        root / "uv.lock"
+    ).is_file():
+        # uv can verify source selections that distribution metadata cannot.
+        return not _lock_matches(root, Path(sys.prefix).resolve(), exact=False)
+    return True
+
+
+def check_environment(root: Path, environment: Path) -> None:
+    if not (root / "uv.lock").is_file() or not (environment / "pyvenv.cfg").is_file():
+        msg = (
+            f"Project environment is missing at {environment}. "
+            f"Set UV_PROJECT_ENVIRONMENT={SSG_ENVIRONMENT} and run "
+            "uv sync --no-dev first."
+        )
+        raise BuildFailedError(msg)
+    if not _lock_matches(root, environment, exact=True):
+        msg = (
+            "Project environment is inconsistent. "
+            f"Set UV_PROJECT_ENVIRONMENT={SSG_ENVIRONMENT} and run "
+            "uv sync --no-dev --locked and retry."
+        )
         raise BuildFailedError(msg)
 
 
-def delegate(
-    root: Path, arguments: list[str], *, initialise_missing: bool = False
-) -> int:
+def delegate(root: Path, arguments: list[str], *, synchronise: bool = False) -> int:
     environment = root / SSG_ENVIRONMENT
-    if initialise_missing and not environment.is_dir():
-        command = [_uv(), "sync", "--no-dev", "--project", str(root)]
+    _validate_environment_path(environment)
+    if synchronise:
+        uv = _uv(root)
+        if not (environment / "pyvenv.cfg").is_file():
+            _run_setup(
+                [uv, "venv", str(environment)],
+                root,
+                environment,
+                f"Could not create the project environment at {environment}.",
+            )
+        command = [uv, "sync", "--no-dev", "--project", str(root)]
         if (root / "uv.lock").is_file():
             command.append("--locked")
-        sys.stderr.write(f"Initialising the neon-ssg environment at {environment}\n")
-        result = subprocess.run(  # noqa: S603
-            command, cwd=root, env=_environment(environment), check=False
+        sys.stderr.write(f"Synchronising the neon-ssg environment at {environment}\n")
+        _run_setup(
+            command,
+            root,
+            environment,
+            f"Could not synchronise {environment}. Check the uv output and retry.",
         )
-        if result.returncode:
-            msg = f"Could not initialise {environment}. Check the uv output and retry."
-            raise BuildFailedError(msg)
-    check_environment(root, environment=environment)
+    else:
+        check_environment(root, environment)
+        uv = _uv(root)
     return subprocess.run(  # noqa: S603
         [
-            _uv(),
+            uv,
             "run",
             "--locked",
             "--no-sync",

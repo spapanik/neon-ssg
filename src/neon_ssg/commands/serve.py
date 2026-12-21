@@ -12,7 +12,7 @@ from neon_ssg.lib.config import resolve_config
 from neon_ssg.lib.devserver import PreviewServer
 from neon_ssg.lib.diagnostics import DiagnosticCollector
 from neon_ssg.lib.exceptions import NeonSSGError
-from neon_ssg.lib.loader import discover
+from neon_ssg.lib.loader import config_directory_root, discover
 from neon_ssg.lib.preview import Preview
 from neon_ssg.lib.watcher import watch_changes
 
@@ -50,7 +50,7 @@ class ServeCommand(BaseCommand):
         self.port = port
 
     def run(self) -> None:
-        root = Path.cwd().resolve()
+        root = config_directory_root(Path.cwd().resolve())
         stop = threading.Event()
         ready = threading.Event()
         events: queue.Queue[bool] = queue.Queue()

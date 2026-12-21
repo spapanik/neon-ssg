@@ -11,11 +11,10 @@ from neon_ssg.commands.serve import ServeCommand
 from neon_ssg.lib.cli import CLIArgs, parse_args
 from neon_ssg.lib.exceptions import BuildFailedError, NeonSSGError
 from neon_ssg.lib.project import (
-    check_environment,
     delegate,
-    in_project_environment,
+    in_delegated_environment,
     initialise,
-    managed_project,
+    needs_delegation,
     project_root,
 )
 
@@ -42,22 +41,19 @@ def main(*, worker: bool = False) -> None:
             if args.subcommand == "init":
                 _run(args)
             elif worker:
-                if not in_project_environment(root, dedicated=True):
+                if not in_delegated_environment(root):
                     msg = "Project worker is using the wrong Python environment."
                     raise BuildFailedError(msg)
                 _run(args)
-            elif managed_project(root) and not in_project_environment(root):
+            elif needs_delegation(root, locked=args.locked):
                 raise SystemExit(
                     delegate(
                         root,
                         sys.argv[1:],
-                        initialise_missing=args.subcommand == "serve"
-                        and not args.locked,
+                        synchronise=args.subcommand == "serve" and not args.locked,
                     )
                 )
             else:
-                if args.locked:
-                    check_environment(root)
                 _run(args)
     except NeonSSGError as exc:
         SGRString(

@@ -6,10 +6,19 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+### Changed
+
+- Synchronise the dedicated site environment at the start of each unlocked
+  preview, respecting an existing dependency lockfile.
+- Decide whether to delegate by checking the current interpreter against the
+  site's runtime dependency requirements.
+- Bootstrap uv with `pip3` in a separate tool environment when uv is missing.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added
 
+- Discover project configuration at `.neon/ssg.yaml` and use it for new sites.
 - Show repository edit links and a configurable GitHub repository icon.
 - Provide optional breadcrumbs, back-to-top links, heading URL tracking,
   a following table of contents and accessible content tooltips.
@@ -19,6 +28,11 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 - Use a dedicated `.ssg-venv` for global launcher delegation, initialise it
   on the first unlocked preview, and recognise explicit project installations.
 - Use the installed generator for sites with unrelated Python project metadata.
+
+### Deprecated
+
+- The project configuration filename `neon-ssg.yaml` remains supported until
+  v1.0. Move the file to `.neon/ssg.yaml`.
 
 ## [0.3.0] - 2026-12-20
 

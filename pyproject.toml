@@ -30,6 +30,7 @@ dependencies = [
     "dj_settings~=9.0",
     "jinja2~=3.1",
     "markdown~=3.8",
+    "packaging~=26.0",
     "pygments~=2.20",
     "pymdown-extensions~=12.0",
     "pyutilkit~=0.13",

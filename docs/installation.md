@@ -19,29 +19,45 @@ Run `ssg --version` to check the installation, then see the
 ## Project environments
 
 Create a new site with `ssg init` (or `ssg init --project-dir DIRECTORY` for
-an existing empty directory). It creates a configuration, starter page and
+an existing empty directory). It creates `.neon/ssg.yaml`, a starter page and
 a `pyproject.toml` pinning the installed generator version. Run `ssg serve`
-to initialise its environment and start the preview.
+to start the preview. A dedicated environment is created when necessary.
 
-The launcher finds the nearest parent containing `neon-ssg.yaml`.
+The launcher finds the nearest parent containing `.neon/ssg.yaml` or the
+deprecated `neon-ssg.yaml`. When both exist in a project directory,
+`.neon/ssg.yaml` takes priority. Support for `neon-ssg.yaml` will be removed in
+v1.0.
 Use `ssg build --project-dir DIRECTORY` or the equivalent serve option
-to select a project explicitly. When the project's `pyproject.toml` declares
-neon-ssg as a dependency, the global launcher uses a dedicated `.ssg-venv`
-managed by uv. The project's ordinary `.venv` and unrelated activated
-environments are left alone. The neon-ssg source repository also qualifies
-as a managed project.
+to select a project explicitly. When `pyproject.toml` declares neon-ssg as a
+dependency, the launcher checks the running interpreter against its runtime
+requirements, including dependencies of installed packages. The neon-ssg
+source repository supplies its own generator version as a requirement.
+Version constraints, environment markers, extras and local source requirements
+are checked using installed distribution metadata. If all requirements are
+satisfied, execution continues directly, regardless of the environment's
+location. If a requirement is missing or incompatible, the launcher delegates
+to a dedicated `.ssg-venv` managed by uv.
 
-On the first `ssg serve`, uv creates the dedicated environment with the
-locked dependencies if a lockfile exists, or creates the lockfile alongside
-the environment. Existing environments are checked without synchronising.
+Each unlocked `ssg serve` launched through the dedicated environment
+synchronises its dependencies once at startup. uv respects the existing
+lockfile or creates one if absent. If the dependency metadata requires a
+lockfile update, synchronise explicitly before restarting the preview.
 Builds and `ssg serve --locked` require the selected environment to be ready.
 To synchronise the dedicated environment explicitly, set the environment
 variable `UV_PROJECT_ENVIRONMENT` to `.ssg-venv` and run `uv sync --no-dev`
 (add `--locked` when a lockfile is already present).
 
-An explicit project installation in `.venv`, such as `uv run ssg`, continues
-to run directly in that environment. Sites without a neon-ssg dependency in
-their project metadata use the installed interpreter.
+When uv is missing, neon-ssg creates a separate `.ssg-uv` tool environment
+using Python's `venv` module, then uses its `pip3` to install uv. Keeping the
+tool environment separate lets uv synchronise the dedicated site environment
+without removing its own installation. The dedicated environment is created
+using `uv venv`. Site dependencies are resolved and installed by uv.
+
+An explicit project installation, such as `uv run ssg`, runs directly when
+its runtime requirements are satisfied. Sites without a neon-ssg dependency
+in their project metadata use the installed interpreter. Plugin execution
+is planned separately; declared plugin packages and their dependencies are
+included in the environment checks.
 
 ## Locked CI builds
 
@@ -52,6 +68,11 @@ CI runner with the desired Python version, run:
 uv sync --locked
 uv run --locked --no-sync ssg build --locked --strict
 ```
+
+The locked launcher checks the current environment against the lockfile's
+runtime dependency set, allowing unrelated development packages to remain
+installed. If that check fails, the dedicated environment must already match
+the lockfile or the command fails without installing site dependencies.
 
 Publish the configured output directory as static files. The host must serve
 directory index files and redirect directory URLs to their trailing-slash
