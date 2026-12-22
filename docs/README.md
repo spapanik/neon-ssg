@@ -2,10 +2,10 @@
 
 [![build][build_badge]][build_url]
 [![lint][lint_badge]][lint_url]
-[![tests][tests_badge]][tests_url]
+[![test][test_badge]][test_url]
+[![docs][docs_badge]][docs_url]
 [![license][licence_badge]][licence_url]
 [![codecov][codecov_badge]][codecov_url]
-[![documentation][pages_badge]][pages_url]
 [![pypi][pypi_badge]][pypi_url]
 [![downloads][pepy_badge]][pepy_url]
 [![build automation: yam][yam_badge]][yam_url]
@@ -31,14 +31,14 @@ project containing a `docs/` directory. The generated site is written to
 [build_url]: https://github.com/spapanik/neon-ssg/actions/workflows/build.yml
 [lint_badge]: https://github.com/spapanik/neon-ssg/actions/workflows/lint.yml/badge.svg
 [lint_url]: https://github.com/spapanik/neon-ssg/actions/workflows/lint.yml
-[tests_badge]: https://github.com/spapanik/neon-ssg/actions/workflows/tests.yml/badge.svg
-[tests_url]: https://github.com/spapanik/neon-ssg/actions/workflows/tests.yml
+[test_badge]: https://github.com/spapanik/neon-ssg/actions/workflows/test.yml/badge.svg
+[test_url]: https://github.com/spapanik/neon-ssg/actions/workflows/test.yml
+[docs_badge]: https://github.com/spapanik/neon-ssg/actions/workflows/pages.yml/badge.svg
+[docs_url]: https://github.com/spapanik/neon-ssg/actions/workflows/pages.yml
 [licence_badge]: https://img.shields.io/pypi/l/neon-ssg
 [licence_url]: https://spapanik.github.io/neon-ssg/LICENSE/
 [codecov_badge]: https://codecov.io/github/spapanik/neon-ssg/graph/badge.svg?token=Q20F84BW72
 [codecov_url]: https://codecov.io/github/spapanik/neon-ssg
-[pages_badge]: https://github.com/spapanik/neon-ssg/actions/workflows/pages.yml/badge.svg
-[pages_url]: https://spapanik.github.io/neon-ssg/
 [pypi_badge]: https://img.shields.io/pypi/v/neon-ssg
 [pypi_url]: https://pypi.org/project/neon-ssg
 [pepy_badge]: https://pepy.tech/badge/neon-ssg
