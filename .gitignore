@@ -9,8 +9,6 @@ __pycache__/
 .yamk/
 dist/
 /site/
-/.ssg-venv/
-/.ssg-uv/
 uv.lock
 
 # local dev
