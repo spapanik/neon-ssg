@@ -32,6 +32,7 @@ WARNING_CODES = frozenset(
         DiagnosticCode.MISSING_STEMMER,
         DiagnosticCode.MISSING_TRANSLATION,
         DiagnosticCode.DUPLICATE_URL,
+        DiagnosticCode.NON_ASCII_URL,
     }
 )
 INFO_CODES = frozenset({DiagnosticCode.ORPHAN_PAGE})

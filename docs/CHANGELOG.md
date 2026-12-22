@@ -9,9 +9,12 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 ### Added
 
 - Provide a default neon favicon for sites without a custom favicon.
+- Configure diagnostics for non-ASCII page URLs with `content.non_ascii_urls`.
 
 ### Changed
 
+- Case-fold generated page URLs by default; set `content.casefold_urls` to
+  `false` to preserve case. Existing URLs may change.
 - Publish the project's documentation through GitHub Pages.
 - Synchronise the dedicated site environment at the start of each unlocked
   preview, respecting an existing dependency lockfile.

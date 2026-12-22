@@ -41,6 +41,7 @@ class DiagnosticCode(StrEnum):
     MISSING_TRANSLATION = "missing-translation"
     DUPLICATE_URL = "duplicate-url"
     ORPHAN_PAGE = "orphan-page"
+    NON_ASCII_URL = "non-ascii-url"
 
 
 DEFAULT_SEVERITIES: Final[Mapping[DiagnosticCode, Severity]] = {
@@ -55,6 +56,7 @@ DEFAULT_SEVERITIES: Final[Mapping[DiagnosticCode, Severity]] = {
     DiagnosticCode.MISSING_TRANSLATION: Severity.WARNING,
     DiagnosticCode.DUPLICATE_URL: Severity.WARNING,
     DiagnosticCode.ORPHAN_PAGE: Severity.INFO,
+    DiagnosticCode.NON_ASCII_URL: Severity.WARNING,
 }
 
 SEVERITY_COLOURS: Final[Mapping[Severity, SGRCodes]] = {

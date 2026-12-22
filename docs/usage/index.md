@@ -104,7 +104,22 @@ an explicit server restart. Press Ctrl+C to stop the server.
 
 ## Clean page URLs
 
-By default, source names are preserved in page URLs. To remove ordering markers,
+By default, page URL paths are Unicode case-folded: `CHANGELOG.md` becomes
+`changelog/`. Set `content.casefold_urls: false` to preserve case. This changes
+published URLs, so existing sites may need redirects. Page paths that collide
+after case folding fail the build; the setting does not merge duplicate inputs.
+
+`content.non_ascii_urls` controls diagnostics for page URLs containing non-ASCII
+characters after case folding. It accepts `allow`, `warn` (the default), or
+`error`. Warnings fail a strict build. Unicode paths are percent-encoded in
+generated links, not transliterated. Case folding and ASCII-only paths do not
+by themselves make a site secure.
+
+These settings apply to generated page routes and the default locale prefix.
+Static asset paths retain their original names so references inside copied CSS
+and JavaScript continue to work.
+
+To remove ordering markers,
 set `content.remove_prefix` and/or `content.remove_suffix` to Python regular
 expressions. Each pattern is matched once at the respective end of every
 Markdown filename stem and directory component; the prefix is removed first.

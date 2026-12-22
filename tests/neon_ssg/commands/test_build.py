@@ -8,10 +8,62 @@ import pytest
 
 from neon_ssg.__main__ import main
 from neon_ssg.commands.build import BuildCommand
+from neon_ssg.lib.diagnostics import NeonSSGWarning
 from neon_ssg.lib.exceptions import BuildFailedError
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+def test_casefolded_page_urls_and_original_links(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.md").write_text("[Changes](CHANGELOG.md)", encoding="utf-8")
+    (docs / "CHANGELOG.md").write_text("# Changes", encoding="utf-8")
+    config = tmp_path / "neon-ssg.yaml"
+    config.write_text("content:\n  nav: [{Changes: CHANGELOG.md}]\n", encoding="utf-8")
+    with chdir(tmp_path):
+        BuildCommand(0).run()
+        assert "changelog" in {path.name for path in (tmp_path / "site").iterdir()}
+        assert 'href="changelog/"' in (tmp_path / "site/index.html").read_text()
+        config.write_text("content:\n  casefold_urls: false\n", encoding="utf-8")
+        BuildCommand(0).run()
+        assert "CHANGELOG" in {path.name for path in (tmp_path / "site").iterdir()}
+
+
+@pytest.mark.parametrize("mode", ["allow", "warn", "error", "strict"])
+def test_non_ascii_page_url_policy(tmp_path: Path, mode: str) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "café.md").write_text("# Café", encoding="utf-8")
+    setting = "warn" if mode == "strict" else mode
+    (tmp_path / "neon-ssg.yaml").write_text(
+        f"content:\n  non_ascii_urls: {setting}\n", encoding="utf-8"
+    )
+    with chdir(tmp_path):
+        if mode in {"error", "strict"}:
+            with pytest.raises(BuildFailedError, match="non-ascii-url"):
+                BuildCommand(0, strict=mode == "strict").run()
+        elif mode == "warn":
+            with pytest.warns(NeonSSGWarning, match="non-ascii-url"):
+                BuildCommand(0).run()
+        else:
+            BuildCommand(0).run()
+
+
+def test_casefolded_urls_detect_collisions(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (tmp_path / "one.md").write_text("# One", encoding="utf-8")
+    (tmp_path / "two.md").write_text("# Two", encoding="utf-8")
+    (tmp_path / "neon-ssg.yaml").write_text(
+        "content:\n  include:\n"
+        "    - {src: ../one.md, as: Straße.md}\n"
+        "    - {src: ../two.md, as: Strasse.md}\n",
+        encoding="utf-8",
+    )
+    with chdir(tmp_path), pytest.raises(BuildFailedError, match="same output"):
+        BuildCommand(0).run()
 
 
 def test_build_renders_navigation_and_rewrites_links(tmp_path: Path) -> None:
@@ -636,7 +688,8 @@ def test_extended_theme_features_and_repository_links(tmp_path: Path) -> None:
         "  edit_path: docs/\ntheme:\n  icons: {repo: github}\n"
         "  features: [nav.index_pages, nav.breadcrumbs, nav.back_to_top, "
         "nav.tracking, toc.follow, content.tooltips]\n"
-        "content:\n  include: [{src: ../LICENSE.md, as: licence.md}]\n"
+        "content:\n  non_ascii_urls: allow\n"
+        "  include: [{src: ../LICENSE.md, as: licence.md}]\n"
         "  nav:\n    - Home: index.md\n    - Guide:\n        - guide/index.md\n"
         "        - Café: guide/café.md\n        - Duplicate: guide/café.md\n",
         encoding="utf-8",

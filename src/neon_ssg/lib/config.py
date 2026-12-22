@@ -66,6 +66,8 @@ _SUPPORTED_KEYS: Final = {
             "assets",
             "remove_prefix",
             "remove_suffix",
+            "casefold_urls",
+            "non_ascii_urls",
             "include",
             "nav",
         }
@@ -218,6 +220,8 @@ class ContentConfig:
     remove_prefix: str | None = None
     remove_suffix: str | None = None
     assets: str = "assets"
+    casefold_urls: bool = True
+    non_ascii_urls: str = "warn"
 
 
 @dataclass(frozen=True, slots=True)
@@ -622,6 +626,15 @@ def resolve_config(
         ),
         remove_suffix=resolver.optional(
             "content.remove_suffix", rtype=as_str, validator=_regex
+        ),
+        casefold_urls=resolver.setting(
+            "content.casefold_urls", rtype=as_bool, default=True
+        ),
+        non_ascii_urls=resolver.setting(
+            "content.non_ascii_urls",
+            rtype=as_str,
+            default="warn",
+            validator=one_of("allow", "warn", "error"),
         ),
     )
 

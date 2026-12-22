@@ -37,6 +37,8 @@ SCHEMA_KEYS: dict[type[DataclassInstance], set[str]] = {
         "not_found",
         "remove_prefix",
         "remove_suffix",
+        "casefold_urls",
+        "non_ascii_urls",
         "assets",
     },
     IncludeEntry: {"src", "target"},

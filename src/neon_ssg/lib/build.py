@@ -627,13 +627,20 @@ def build(
         for path in files
         if path.suffix.lower() == ".md" and asset_root not in path.parents
     }
+    locale_link = translation.link if translation else PurePosixPath()
+    if config.content.casefold_urls:
+        locale_link = PurePosixPath(str(locale_link).casefold())
     outputs = {
-        path: (translation.link if translation else PurePosixPath())
+        path: locale_link
         / page_path(path, config.content.remove_prefix, config.content.remove_suffix)
         if path in pages
         else path
         for path in files
     }
+    if config.content.casefold_urls:
+        outputs.update(
+            {path: PurePosixPath(str(outputs[path]).casefold()) for path in pages}
+        )
     # Only index candidates from the same source directory may share an output.
     indexes: dict[PurePosixPath, PurePosixPath] = {}
     candidates: dict[PurePosixPath, list[tuple[int, PurePosixPath]]] = {}
@@ -656,6 +663,21 @@ def build(
     published = [
         output_path for path, output_path in outputs.items() if path not in skipped
     ]
+    if config.content.non_ascii_urls != "allow":
+        for path in sorted(pages - skipped):
+            if not str(outputs[path]).isascii():
+                entry = diagnostic(
+                    DiagnosticCode.NON_ASCII_URL,
+                    "Generated URL contains non-ASCII characters: "
+                    f"{outputs[path].parent}/",
+                    source=files[path],
+                    hint="Rename the source or set content.non_ascii_urls to allow.",
+                )
+                if config.content.non_ascii_urls == "error":
+                    entry = replace(entry, severity=Severity.ERROR)
+                collector.add(entry)
+        if collector.has_errors:
+            raise BuildFailedError(collector.render())
     if len(set(published)) != len(published) or PurePosixPath(MARKER) in published:
         msg = "Multiple inputs would produce the same output path"
         raise BuildFailedError(msg)
@@ -903,7 +925,7 @@ def build(
             )
         if translation is not None:
             redirect = staging / "index.html"
-            url = quote(str(translation.link), safe="/") + "/"
+            url = quote(str(locale_link), safe="/") + "/"
             safe_url = escape(url, quote=True)
             redirect.write_text(
                 '<!doctype html><html><head><meta charset="utf-8">'
