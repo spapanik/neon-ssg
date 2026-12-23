@@ -163,7 +163,7 @@ class _Links(Treeprocessor):
             if attribute is None:
                 continue
             href = element.get(attribute)
-            if not href:
+            if not bool(href):
                 continue
             parts = urlsplit(href)
             if (
@@ -426,12 +426,12 @@ class _Anchors(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
-        if identifier := attributes.get("id"):
+        if bool(identifier := attributes.get("id")):
             self.ids.add(identifier)
         if tag == "a":
-            if name := attributes.get("name"):
+            if bool(name := attributes.get("name")):
                 self.ids.add(name)
-            if href := attributes.get("href"):
+            if bool(href := attributes.get("href")):
                 self.links.append(href)
 
 
@@ -692,17 +692,17 @@ def build(
     ):
         msg = f"Output path conflicts with the generated error page: {not_found}"
         raise BuildFailedError(msg)
-    if config.site.url and PurePosixPath("sitemap.xml") in published:
+    if bool(config.site.url) and PurePosixPath("sitemap.xml") in published:
         msg = "Output path conflicts with the generated sitemap: sitemap.xml"
         raise BuildFailedError(msg)
-    base_url = config.site.url.rstrip("/") + "/" if config.site.url else None
+    base_url = config.site.url.rstrip("/") + "/" if bool(config.site.url) else None
     generated = [
         PurePosixPath(MARKER),
         not_found,
         THEME_ASSETS / "search.json",
         *(THEME_ASSETS / path.name for path in (THEME_ROOT / "assets").iterdir()),
     ]
-    if base_url:
+    if bool(base_url):
         generated.append(PurePosixPath("sitemap.xml"))
     if translation is not None:
         if PurePosixPath("index.html") in published:
@@ -841,7 +841,7 @@ def build(
                 edit_url=_edit_url(config.repo, docs, source, config.resolution_root),
                 breadcrumbs=breadcrumbs or [(title, None)],
                 canonical=urljoin(base_url, search_index[-1]["url"])
-                if base_url
+                if bool(base_url)
                 else None,
                 language=translation.lang if translation else config.i18n.default,
                 logo=(
@@ -891,7 +891,7 @@ def build(
         home = base_url or _relative_url(not_found, PurePosixPath("index.html"))
         favicon_url = (
             urljoin(base_url, favicon_path)
-            if base_url
+            if bool(base_url)
             else quote(
                 posixpath.relpath(str(image_paths["favicon"]), str(not_found.parent)),
                 safe="/",
@@ -910,7 +910,7 @@ def build(
             encoding="utf-8",
             newline="\n",
         )
-        if base_url:
+        if bool(base_url):
             locations = "".join(
                 f"<url><loc>{escape(urljoin(base_url, page['url']))}</loc></url>"
                 for page in search_index

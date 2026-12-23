@@ -23,8 +23,8 @@ def _watch_paths(root: Path) -> tuple[list[Path], list[Path]]:
         config = resolve_config(source, DiagnosticCollector())
     except NeonSSGError:
         return [root], [root / "site"]
-    paths = [root]
-    docs = config.content.docs_root
+    paths: list[Path] = [root]
+    docs: Path = config.content.docs_root
     if docs.is_dir() and not docs.is_relative_to(root):
         paths.append(docs)
     content = source.parser.data.get("content", {})
@@ -79,7 +79,7 @@ class ServeCommand(BaseCommand):
                     is_error=True,
                 ).print()
                 ready.wait()
-                if not preview.rebuild() and preview.error:
+                if not preview.rebuild() and bool(preview.error):
                     SGRString(preview.error, is_error=True).print()
                 sync_required = False
                 while True:
@@ -98,7 +98,7 @@ class ServeCommand(BaseCommand):
                                 "and restart ssg serve."
                             )
                         SGRString(preview.error, is_error=True).print()
-                    elif not preview.rebuild() and preview.error:
+                    elif not preview.rebuild() and bool(preview.error):
                         SGRString(preview.error, is_error=True).print()
             except KeyboardInterrupt:
                 pass

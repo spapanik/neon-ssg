@@ -72,7 +72,8 @@ class Preview:
             raise
         with self.lock:
             self.process = None
-            if self.stopping or change_number != self.change_number:
+            # Another thread can stop the preview while the worker runs.
+            if self.stopping or change_number != self.change_number:  # ty: ignore[redundant-condition-strict]
                 shutil.rmtree(generation)
                 return False
             if process.returncode != 0:
