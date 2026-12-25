@@ -1,6 +1,6 @@
 # Installation
 
-neon-ssg requires Python 3.11 or newer. Install the published package with
+neon-ssg requires Python 3.11.5 or newer. Install the published package with
 [uv](https://docs.astral.sh/uv/):
 
 ```console
@@ -23,10 +23,11 @@ an existing empty directory). It creates `.neon/ssg.yaml`, a starter page and
 a `pyproject.toml` pinning the installed generator version. Run `ssg serve`
 to start the preview. A dedicated environment is created when necessary.
 
-The launcher finds the nearest parent containing `.neon/ssg.yaml` or the
-deprecated `neon-ssg.yaml`. When both exist in a project directory,
-`.neon/ssg.yaml` takes priority. Support for `neon-ssg.yaml` will be removed in
-v1.0.
+The launcher finds the nearest project containing `.neon/ssg.yaml`. To upgrade
+an older site, move `neon-ssg.yaml` into `.neon/ssg.yaml` and move any
+`neon-ssg.yaml.d/` overrides to `.neon/ssg.yaml.d/`. Keep the system and user
+configuration files in their existing locations.
+
 Use `ssg build --project-dir DIRECTORY` or the equivalent serve option
 to select a project explicitly. When `pyproject.toml` declares neon-ssg as a
 dependency, the launcher checks the running interpreter against its runtime

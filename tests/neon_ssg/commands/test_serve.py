@@ -116,13 +116,11 @@ def test_serve_rebuilds_and_recovers(tmp_path: Path) -> None:
             legacy = tmp_path / "neon-ssg.yaml"
             legacy.write_text("site:\n  name: Legacy configuration\n", encoding="utf-8")
             preferred.unlink()
-            _until(lambda: b"Legacy configuration" in get("/"))
+            _until(lambda: "ssg.yaml" in str(status()["error"]))
             preferred.write_text(
                 "site:\n  name: Preferred configuration\n", encoding="utf-8"
             )
             _until(lambda: b"Preferred configuration" in get("/"))
-            preferred.unlink()
-            _until(lambda: b"Legacy configuration" in get("/"))
             (tmp_path / "uv.lock").write_text("changed", encoding="utf-8")
             _until(lambda: status()["error"] is not None)
             assert "restart" in str(status()["error"])
@@ -156,7 +154,8 @@ def test_watch_paths_include_external_sources(tmp_path: Path) -> None:
     project.mkdir()
     docs = tmp_path / "manual"
     docs.mkdir()
-    (project / "neon-ssg.yaml").write_text(
+    (project / ".neon").mkdir()
+    (project / ".neon/ssg.yaml").write_text(
         "content:\n  docs_root: ../manual\n  site_root: public\n"
         "  include:\n    - src: ../LICENSE.md\n      as: LICENSE.md\n",
         encoding="utf-8",
@@ -168,7 +167,8 @@ def test_watch_paths_include_external_sources(tmp_path: Path) -> None:
 
 
 def test_watch_paths_recovers_from_unreadable_config(tmp_path: Path) -> None:
-    (tmp_path / "neon-ssg.yaml").write_text("[invalid", encoding="utf-8")
+    (tmp_path / ".neon").mkdir()
+    (tmp_path / ".neon/ssg.yaml").write_text("[invalid", encoding="utf-8")
     with chdir(tmp_path):
         assert _watch_paths(tmp_path) == ([tmp_path], [tmp_path / "site"])
 

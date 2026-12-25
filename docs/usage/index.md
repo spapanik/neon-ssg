@@ -13,8 +13,8 @@ non-empty output directory is only replaced if it contains a `.neon-ssg` marker
 from an earlier build. A failed render leaves the earlier output available.
 
 The defaults can be changed in `.neon/ssg.yaml` using `content.docs_root`
-and `content.site_root`. These paths are relative to the configuration
-directory. Hidden files and directories in the documentation tree are skipped.
+and `content.site_root`. These paths are relative to the project root.
+Hidden files and directories in the documentation tree are skipped.
 
 ```yaml
 content:
@@ -354,17 +354,9 @@ the return link resolves to the deployed site root.
 
 ## Configuration precedence
 
-The builder accepts two project configuration locations, in descending
-order of priority:
-
-1. `.neon/ssg.yaml`
-2. `neon-ssg.yaml` (deprecated, to be removed in v1.0)
-
-When both files exist, the highest-priority one is selected. Relative
-paths in either location resolve from the project directory, including
-when the configuration lives inside `.neon/`. Running a command from that
-configuration directory or passing it as `--project-dir` uses its parent as
-the project root.
+Every site requires `.neon/ssg.yaml`. Use `{}` for a site with default
+settings. Running a command from `.neon/` or passing it as `--project-dir`
+uses its parent as the project root.
 
 Configuration files are merged by `dj_settings` from system, user and project
 tiers in that order. The system and user tiers continue to use

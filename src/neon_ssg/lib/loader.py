@@ -17,7 +17,6 @@ from neon_ssg.lib.exceptions import UnreadableConfigError
 
 CONFIG_FILENAME: Final = "neon-ssg.yaml"
 PROJECT_CONFIG_PATH: Final = Path(".neon/ssg.yaml")
-PROJECT_CONFIG_PATHS: Final = (PROJECT_CONFIG_PATH, Path(CONFIG_FILENAME))
 ENV_NAMESPACE: Final = "NEON_SSG"
 DIR_NAMESPACE: Final = "neon-ssg"
 
@@ -30,14 +29,13 @@ class ConfigSource:
 
 
 def project_config(root: Path) -> Path | None:
-    """Return the highest-priority configuration file in a project."""
-    return next(
-        (root / path for path in PROJECT_CONFIG_PATHS if (root / path).is_file()), None
-    )
+    """Return the project marker if present."""
+    path = root / PROJECT_CONFIG_PATH
+    return path if path.is_file() else None
 
 
 def config_directory_root(directory: Path) -> Path:
-    """Treat a directory containing the preferred config as its project parent."""
+    """Treat the configuration directory as its project parent."""
     if (
         directory.name == PROJECT_CONFIG_PATH.parent.name
         and (directory / PROJECT_CONFIG_PATH.name).is_file()
@@ -49,14 +47,14 @@ def config_directory_root(directory: Path) -> Path:
 def _stem(config_file: Path | None) -> Path:
     if config_file is None:
         root = config_directory_root(Path.cwd())
-        selected = project_config(root)
-        if selected is None:
-            return root / CONFIG_FILENAME
-        stem = selected
+        stem = root / PROJECT_CONFIG_PATH
     else:
         stem = config_file.resolve()
+    if stem.name == CONFIG_FILENAME:
+        msg = f"Move {stem} to .neon/ssg.yaml to use it as project configuration."
+        raise UnreadableConfigError(msg)
     if not stem.is_file():
-        msg = f"config file not found: {stem}"
+        msg = f"config file not found: {stem}. Create .neon/ssg.yaml or run ssg init."
         raise UnreadableConfigError(msg)
 
     if not os.access(stem, os.R_OK):
@@ -69,8 +67,7 @@ def _stem(config_file: Path | None) -> Path:
 def _parser(stem: Path, root: Path) -> ConfigParser:
     try:
         if stem == root / PROJECT_CONFIG_PATH:
-            # Keep the established operator configuration when a project moves
-            # its file to the preferred project location.
+            # Operator tiers retain the existing namespace and filename.
             system, user, _ = expand_stem(root / CONFIG_FILENAME, DIR_NAMESPACE)
             parser = ConfigParser()
             data: dict[str, object] = {}

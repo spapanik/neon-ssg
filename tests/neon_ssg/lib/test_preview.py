@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 
 
 def test_preview_keeps_last_successful_generation(tmp_path: Path) -> None:
+    (tmp_path / ".neon").mkdir()
+    (tmp_path / ".neon/ssg.yaml").write_text("{}", encoding="utf-8")
     docs = tmp_path / "docs"
     docs.mkdir()
     page = docs / "index.md"
@@ -120,7 +122,8 @@ def test_worker_reports_build_error(
 def test_preview_builds_default_translation(tmp_path: Path) -> None:
     (tmp_path / "docs/en-gb").mkdir(parents=True)
     (tmp_path / "docs/en-gb/index.md").write_text("# Hello", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon").mkdir()
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "translations:\n  default:\n    - name: English\n"
         "      path: en-gb\n      link: en\n      lang: en\n"
         "  alternate:\n    - link: missing\n",

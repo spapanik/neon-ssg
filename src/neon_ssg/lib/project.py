@@ -45,7 +45,7 @@ def initialise(root: Path) -> None:
         root / "docs/index.md": "# My documentation\n\nWelcome to your site.\n",
         root / "pyproject.toml": (
             '[project]\nname = "documentation-site"\nversion = "0.1.0"\n'
-            'requires-python = ">=3.11"\n'
+            'requires-python = ">=3.11.5"\n'
             f'dependencies = ["neon-ssg=={__version__}"]\n'
             "\n[tool.uv]\npackage = false\n"
         ),

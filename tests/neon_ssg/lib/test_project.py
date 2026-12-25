@@ -40,9 +40,8 @@ def test_init_and_discovery(tmp_path: Path) -> None:
         project_root(tmp_path / "missing")
 
 
-@pytest.mark.parametrize("name", ["neon-ssg.yaml", ".neon/ssg.yaml"])
-def test_config_project_marker(tmp_path: Path, name: str) -> None:
-    config = tmp_path / name
+def test_config_project_marker(tmp_path: Path) -> None:
+    config = tmp_path / ".neon/ssg.yaml"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.touch()
     child = tmp_path / "docs"
@@ -80,7 +79,8 @@ def test_config_directory_is_the_parent_project(tmp_path: Path) -> None:
 
 
 def _site(root: Path) -> None:
-    (root / "neon-ssg.yaml").touch()
+    (root / ".neon").mkdir()
+    (root / ".neon/ssg.yaml").touch()
     (root / "pyproject.toml").write_text(
         '[project]\nname = "site"\ndependencies = ["neon-ssg"]\n', encoding="utf-8"
     )

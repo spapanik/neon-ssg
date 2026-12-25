@@ -54,7 +54,8 @@ def _inventory(packages: dict[str, MagicMock]) -> object:
 
 
 def test_read_project_requirements(tmp_path: Path) -> None:
-    config = tmp_path / "neon-ssg.yaml"
+    config = tmp_path / ".neon/ssg.yaml"
+    config.parent.mkdir()
     metadata = tmp_path / "pyproject.toml"
     assert project_requirements(tmp_path) is None
     config.touch()

@@ -17,7 +17,12 @@ from neon_ssg.lib.config import (
     resolve_config,
 )
 from neon_ssg.lib.diagnostics import DiagnosticCode, DiagnosticCollector
-from neon_ssg.lib.loader import CONFIG_FILENAME, DIR_NAMESPACE, discover
+from neon_ssg.lib.loader import (
+    CONFIG_FILENAME,
+    DIR_NAMESPACE,
+    PROJECT_CONFIG_PATH,
+    discover,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -31,7 +36,7 @@ class Tiers:
 
     def config(self, tier: Path) -> Path:
         return (
-            tier / CONFIG_FILENAME
+            tier / PROJECT_CONFIG_PATH
             if tier == self.project
             else tier / DIR_NAMESPACE / CONFIG_FILENAME
         )
@@ -42,7 +47,8 @@ def tiers(tmp_path: Path) -> Iterator[Tiers]:
     etc = tmp_path / "etc"
     xdg = tmp_path / "xdg"
     project = tmp_path / "project"
-    project.mkdir()
+    (project / ".neon").mkdir(parents=True)
+    (project / PROJECT_CONFIG_PATH).write_text("{}", encoding="utf-8")
     clean_environment = {
         name: value
         for name, value in os.environ.items()
@@ -170,11 +176,8 @@ def test_file_tiers_and_the_default_layer_are_respected(tiers: Tiers) -> None:
     assert collector.diagnostics == ()
 
 
-@pytest.mark.parametrize("name", [CONFIG_FILENAME, ".neon/ssg.yaml"])
-def test_environment_beats_the_file_and_cli_beats_the_environment(
-    tiers: Tiers, name: str
-) -> None:
-    _write(tiers.project / name, "site:\n  name: File\n")
+def test_environment_beats_the_file_and_cli_beats_the_environment(tiers: Tiers) -> None:
+    _write(tiers.project / PROJECT_CONFIG_PATH, "site:\n  name: File\n")
     with mock.patch.dict(os.environ, {"NEON_SSG__SITE__NAME": "Environment"}):
         environment, _ = _resolve()
         cli, _ = _resolve(cli_values={"site.name": "CLI"})
@@ -210,7 +213,7 @@ def test_explicit_null_is_an_error_while_absence_uses_none(tiers: Tiers) -> None
     _write(tiers.config(tiers.project), "site:\n  description:\n")
 
     explicit, explicit_collector = _resolve()
-    tiers.config(tiers.project).unlink()
+    _write(tiers.config(tiers.project), "{}")
     absent, absent_collector = _resolve()
 
     assert explicit.site.description is None

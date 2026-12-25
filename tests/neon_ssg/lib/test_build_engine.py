@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def site(tmp_path: Path) -> Iterator[Config]:
+    (tmp_path / ".neon").mkdir()
+    (tmp_path / ".neon/ssg.yaml").write_text("{}", encoding="utf-8")
     (tmp_path / "docs").mkdir()
     with chdir(tmp_path):
         yield resolve_config(discover(), DiagnosticCollector())
@@ -401,7 +403,7 @@ def test_navigation_fragment_checks_rendered_anchors(
     (docs / "guide.md").write_text('# Guide\n\n<a id="café"></a>', encoding="utf-8")
     config = {"content": {"nav": ["guide.md#caf%C3%A9", "guide.md?view=full#absent"]}}
     with pytest.warns(
-        NeonSSGWarning, match=r"neon-ssg\.yaml.*broken-anchor.*absent"
+        NeonSSGWarning, match=r"ssg\.yaml.*broken-anchor.*absent"
     ) as warnings:
         build(site, config)
     assert len(warnings) == 1

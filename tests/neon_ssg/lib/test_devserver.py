@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def server(tmp_path: Path) -> Iterator[tuple[Preview, str]]:
+    (tmp_path / ".neon").mkdir()
+    (tmp_path / ".neon/ssg.yaml").write_text("{}", encoding="utf-8")
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "index.md").write_text("# Hello", encoding="utf-8")
     (tmp_path / "docs" / "asset.txt").write_text("asset", encoding="utf-8")

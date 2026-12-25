@@ -15,12 +15,18 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+@pytest.fixture(autouse=True)
+def project_config(tmp_path: Path) -> None:
+    (tmp_path / ".neon").mkdir()
+    (tmp_path / ".neon/ssg.yaml").write_text("{}", encoding="utf-8")
+
+
 def test_casefolded_page_urls_and_original_links(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "index.md").write_text("[Changes](CHANGELOG.md)", encoding="utf-8")
     (docs / "CHANGELOG.md").write_text("# Changes", encoding="utf-8")
-    config = tmp_path / "neon-ssg.yaml"
+    config = tmp_path / ".neon/ssg.yaml"
     config.write_text("content:\n  nav: [{Changes: CHANGELOG.md}]\n", encoding="utf-8")
     with chdir(tmp_path):
         BuildCommand(0).run()
@@ -37,7 +43,7 @@ def test_non_ascii_page_url_policy(tmp_path: Path, mode: str) -> None:
     docs.mkdir()
     (docs / "café.md").write_text("# Café", encoding="utf-8")
     setting = "warn" if mode == "strict" else mode
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         f"content:\n  non_ascii_urls: {setting}\n", encoding="utf-8"
     )
     with chdir(tmp_path):
@@ -56,7 +62,7 @@ def test_casefolded_urls_detect_collisions(tmp_path: Path) -> None:
     docs.mkdir()
     (tmp_path / "one.md").write_text("# One", encoding="utf-8")
     (tmp_path / "two.md").write_text("# Two", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "content:\n  include:\n"
         "    - {src: ../one.md, as: Straße.md}\n"
         "    - {src: ../two.md, as: Strasse.md}\n",
@@ -71,7 +77,7 @@ def test_build_renders_navigation_and_rewrites_links(tmp_path: Path) -> None:
     docs.mkdir()
     (docs / "README.md").write_text("# Home\n\n[Guide](guide.md)\n", encoding="utf-8")
     (docs / "guide.md").write_text("# Guide\n", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "site:\n  name: Example\ncontent:\n  nav:\n"
         "    - Home: README.md\n    - Guides:\n        - Guide: guide.md\n",
         encoding="utf-8",
@@ -121,7 +127,7 @@ def test_failed_build_preserves_previous_output(tmp_path: Path) -> None:
 def test_include_source_is_relative_to_docs_directory(tmp_path: Path) -> None:
     (tmp_path / "manual").mkdir()
     (tmp_path / "LICENSE.md").write_text("# Licence\n", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "content:\n  docs_root: manual\n  include:\n"
         "    - src: ../LICENSE.md\n      as: LICENSE.md\n"
         "  nav:\n    - Licence: LICENSE.md\n",
@@ -146,7 +152,7 @@ def test_unmarked_directory_is_not_removed(tmp_path: Path) -> None:
 
 def test_configuration_error_and_output_override(tmp_path: Path) -> None:
     (tmp_path / "docs").mkdir()
-    config = tmp_path / "neon-ssg.yaml"
+    config = tmp_path / ".neon/ssg.yaml"
     config.write_text("site:\n  name: ''\n", encoding="utf-8")
     with chdir(tmp_path), pytest.raises(BuildFailedError):
         BuildCommand(0).run()
@@ -157,7 +163,6 @@ def test_configuration_error_and_output_override(tmp_path: Path) -> None:
 
 
 def test_nested_configuration_builds_relative_to_project_root(tmp_path: Path) -> None:
-    (tmp_path / ".neon").mkdir()
     (tmp_path / "manual").mkdir()
     (tmp_path / "manual/index.md").write_text("# Home", encoding="utf-8")
     config = tmp_path / ".neon/ssg.yaml"
@@ -214,7 +219,7 @@ def test_configurable_path_cleanup_and_asset_links(tmp_path: Path) -> None:
         "# Guide\n\n![Diagram](diagram.png)\n\n[Home](../00-index.md)", encoding="utf-8"
     )
     (section / "diagram.png").write_bytes(b"image")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "content:\n  remove_prefix: '\\d\\d-'\n  nav:\n"
         "    - Home: 00-index.md\n    - Guide: 01-phonology/00-index.md\n",
         encoding="utf-8",
@@ -233,7 +238,7 @@ def test_suffix_cleanup_and_collisions(tmp_path: Path) -> None:
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "index-00.md").write_text("# Home", encoding="utf-8")
-    config = tmp_path / "neon-ssg.yaml"
+    config = tmp_path / ".neon/ssg.yaml"
     config.write_text("content:\n  remove_suffix: '-\\d\\d'\n", encoding="utf-8")
     with chdir(tmp_path):
         BuildCommand(0).run()
@@ -249,7 +254,7 @@ def test_suffix_cleanup_and_collisions(tmp_path: Path) -> None:
 
 def test_invalid_cleanup_pattern_is_configuration_error(tmp_path: Path) -> None:
     (tmp_path / "docs").mkdir()
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "content:\n  remove_prefix: '['\n", encoding="utf-8"
     )
     with chdir(tmp_path), pytest.raises(BuildFailedError):
@@ -263,7 +268,7 @@ def test_section_index_links_and_explicit_labels(tmp_path: Path) -> None:
     (docs / "index.md").write_text("# Home", encoding="utf-8")
     (section / "00-index.md").write_text("# Introduction", encoding="utf-8")
     (section / "01-letters.md").write_text("# Letters", encoding="utf-8")
-    config = tmp_path / "neon-ssg.yaml"
+    config = tmp_path / ".neon/ssg.yaml"
     config.write_text(
         "content:\n  remove_prefix: '\\d\\d-'\n  nav:\n"
         "    - Home: index.md\n    - Phonology:\n"
@@ -295,7 +300,7 @@ def test_index_selection_and_alias_links(tmp_path: Path) -> None:
     for name in ("02-index.md", "01-index.md", "00-README.md", "03-README.md"):
         (docs / name).write_text(f"# {name}", encoding="utf-8")
     (docs / "other.md").write_text("[Readme](00-README.md)", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "content:\n  remove_prefix: '\\d\\d-'\n", encoding="utf-8"
     )
     with chdir(tmp_path):
@@ -340,7 +345,7 @@ def test_custom_assets_are_included_on_all_pages(tmp_path: Path) -> None:
     (docs / "01-files/README.md").write_text("asset documentation", encoding="utf-8")
     (docs / "01-files/lua/example.lua").write_text("source", encoding="utf-8")
     (docs / "01-files/fonts/site.woff2").write_bytes(b"font")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "content:\n  assets: 01-files\n  remove_prefix: '\\d\\d-'\n", encoding="utf-8"
     )
     with chdir(tmp_path):
@@ -385,7 +390,7 @@ def test_theme_images_use_configured_assets_on_nested_pages(tmp_path: Path) -> N
     (docs / "01-guide/00-index.md").write_text("# Guide", encoding="utf-8")
     (docs / "01-brand/img/my logo.svg").write_text("logo", encoding="utf-8")
     (docs / "01-brand/img/icons/favicon.svg").write_text("icon", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "site:\n  name: Example\ncontent:\n  assets: 01-brand\n"
         "  remove_prefix: '\\d\\d-'\ntheme:\n"
         "  logo: my logo.svg\n  favicon: icons/favicon.svg\n",
@@ -408,7 +413,7 @@ def test_theme_images_use_configured_assets_on_nested_pages(tmp_path: Path) -> N
 @pytest.mark.parametrize("setting", ["logo", "favicon"])
 def test_missing_theme_image_reports_setting(tmp_path: Path, setting: str) -> None:
     (tmp_path / "docs").mkdir()
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         f"theme:\n  {setting}: missing.png\n", encoding="utf-8"
     )
     with (
@@ -433,7 +438,7 @@ def test_default_translation_builds_prefixed_urls(tmp_path: Path) -> None:
     (docs / "en-gb/guide/index.md").write_text(
         "# Guide\n\n[Home](../index.md)", encoding="utf-8"
     )
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "translations:\n  default:\n    - name: 🇬🇧 English\n"
         "      link: en/\n      path: en-gb/\n      lang: en\n"
         "  alternate:\n    - name: Français\n      link: fr/\n      lang: fr\n"
@@ -462,7 +467,7 @@ def test_default_translation_builds_prefixed_urls(tmp_path: Path) -> None:
 def test_default_translation_path_defaults_to_link(tmp_path: Path) -> None:
     (tmp_path / "docs/en").mkdir(parents=True)
     (tmp_path / "docs/en/index.md").write_text("# Home", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "translations:\n  default:\n    - name: English\n"
         "      link: en/\n      lang: en\n",
         encoding="utf-8",
@@ -477,7 +482,7 @@ def test_default_translation_path_defaults_to_link(tmp_path: Path) -> None:
 )
 def test_invalid_translation_url_fails(tmp_path: Path, link: str) -> None:
     (tmp_path / "docs").mkdir()
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "translations:\n  default:\n    - name: English\n      lang: en\n"
         f"      link: '{link}'\n      path: en\n",
         encoding="utf-8",
@@ -499,7 +504,7 @@ def test_configurable_fonts_load_local_files_and_system_names(tmp_path: Path) ->
     (docs / "assets/fonts/ComicSans-Bold.woff2").write_bytes(b"font")
     (docs / "assets/fonts/Other-Regular.woff2").write_bytes(b"font")
     (docs / "assets/fonts/ComicSans-Unknown.woff2").write_bytes(b"font")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "theme:\n  text: Times New Roman\n  code: Comic Sans\n", encoding="utf-8"
     )
     with chdir(tmp_path):
@@ -524,7 +529,7 @@ def test_default_fonts_and_safe_css_escaping(tmp_path: Path) -> None:
         home = (tmp_path / "site/index.html").read_text(encoding="utf-8")
         assert 'font-family:"Roboto",sans-serif' in home
         assert 'font-family:"Roboto Mono",monospace' in home
-        (tmp_path / "neon-ssg.yaml").write_text(
+        (tmp_path / ".neon/ssg.yaml").write_text(
             "theme:\n  text: 'evil</style><script>'\n", encoding="utf-8"
         )
         BuildCommand(0).run()
@@ -544,7 +549,7 @@ def test_navigation_collapses_sections_and_expands_current_path(tmp_path: Path) 
         "other/index.md",
     ):
         (docs / page).write_text("# Page", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "content:\n  nav:\n  - Home: index.md\n  - Guide:\n"
         "      - guide/index.md\n      - Advanced:\n"
         "          - Topic: guide/advanced/topic.md\n"
@@ -582,7 +587,7 @@ def test_mermaid_is_opt_in_and_leaves_other_code_blocks_alone(tmp_path: Path) ->
         encoding="utf-8",
     )
     (docs / "plain.md").write_text("# No diagram", encoding="utf-8")
-    config = tmp_path / "neon-ssg.yaml"
+    config = tmp_path / ".neon/ssg.yaml"
     with chdir(tmp_path):
         BuildCommand(0).run()
         home = (tmp_path / "site/index.html").read_text(encoding="utf-8")
@@ -617,7 +622,7 @@ def test_invalid_translation_structure(
     tmp_path: Path, translations: str, message: str
 ) -> None:
     (tmp_path / "docs").mkdir()
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         f"translations: {translations}\n", encoding="utf-8"
     )
     with chdir(tmp_path), pytest.raises(BuildFailedError, match=message):
@@ -644,7 +649,7 @@ def test_translated_theme_output_paths(
         path = docs / filename
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("asset", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "translations:\n  default:\n    - name: English\n"
         "      link: en/\n      lang: en\n",
         encoding="utf-8",
@@ -658,7 +663,7 @@ def test_unsupported_settings_warn_and_strict_fails(tmp_path: Path) -> None:
 
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs/index.md").write_text("# Home", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "theme:\n  features: [search.suggest]\n  unknown: true\n",
         encoding="utf-8",
     )
@@ -683,7 +688,7 @@ def test_extended_theme_features_and_repository_links(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     (tmp_path / "LICENSE.md").write_text("# Licence", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "repo:\n  url: https://github.com/example/site/\n  branch: release/v1\n"
         "  edit_path: docs/\ntheme:\n  icons: {repo: github}\n"
         "  features: [nav.index_pages, nav.breadcrumbs, nav.back_to_top, "
@@ -721,7 +726,7 @@ def test_extended_theme_features_and_repository_links(tmp_path: Path) -> None:
 def test_invalid_theme_icons(tmp_path: Path, icons: str) -> None:
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs/index.md").write_text("# Home", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         f"theme:\n  icons: {icons}\n", encoding="utf-8"
     )
     with chdir(tmp_path), pytest.raises(BuildFailedError, match=r"theme\.icons"):
@@ -731,7 +736,7 @@ def test_invalid_theme_icons(tmp_path: Path, icons: str) -> None:
 def test_edit_path_requires_supported_provider(tmp_path: Path) -> None:
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs/index.md").write_text("# Home", encoding="utf-8")
-    (tmp_path / "neon-ssg.yaml").write_text(
+    (tmp_path / ".neon/ssg.yaml").write_text(
         "repo:\n  url: https://example.com/repo\n  edit_path: docs/\n", encoding="utf-8"
     )
     with chdir(tmp_path), pytest.raises(BuildFailedError, match=r"repo\.edit_path"):
@@ -749,6 +754,6 @@ def test_edit_path_requires_supported_provider(tmp_path: Path) -> None:
 )
 def test_unsupported_or_invalid_config_strict(tmp_path: Path, config: str) -> None:
     (tmp_path / "docs").mkdir()
-    (tmp_path / "neon-ssg.yaml").write_text(config, encoding="utf-8")
+    (tmp_path / ".neon/ssg.yaml").write_text(config, encoding="utf-8")
     with chdir(tmp_path), pytest.raises(BuildFailedError):
         BuildCommand(0, strict=True).run()

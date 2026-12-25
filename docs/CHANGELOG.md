@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+### Removed
+
+- Require `.neon/ssg.yaml` for project configuration. Move the old
+  `neon-ssg.yaml` and its override directory into `.neon/` before upgrading.
+  System and user configuration retain their existing filenames.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added

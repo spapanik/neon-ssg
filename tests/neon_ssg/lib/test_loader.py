@@ -11,7 +11,12 @@ import dj_settings.lib.utils
 import pytest
 
 from neon_ssg.lib.exceptions import UnreadableConfigError
-from neon_ssg.lib.loader import CONFIG_FILENAME, DIR_NAMESPACE, discover
+from neon_ssg.lib.loader import (
+    CONFIG_FILENAME,
+    DIR_NAMESPACE,
+    PROJECT_CONFIG_PATH,
+    discover,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -24,7 +29,11 @@ class Tiers:
     project: Path
 
     def config(self, tier: Path, name: str = CONFIG_FILENAME) -> Path:
-        return tier / name if tier == self.project else tier / DIR_NAMESPACE / name
+        return (
+            tier / PROJECT_CONFIG_PATH
+            if tier == self.project
+            else tier / DIR_NAMESPACE / name
+        )
 
 
 @pytest.fixture
@@ -32,7 +41,8 @@ def tiers(tmp_path: Path) -> Iterator[Tiers]:
     etc = tmp_path / "etc"
     xdg = tmp_path / "xdg"
     project = tmp_path / "project"
-    project.mkdir()
+    (project / ".neon").mkdir(parents=True)
+    (project / PROJECT_CONFIG_PATH).write_text("{}", encoding="utf-8")
     with (
         mock.patch.object(dj_settings.lib.utils, "ETC", new=etc),
         mock.patch.object(dj_settings.lib.utils, "HOME_CONF", new=xdg),
@@ -53,12 +63,12 @@ def test_a_project_config_is_discovered_without_flags(tiers: Tiers) -> None:
     source = discover()
 
     assert source.parser.data == {"site": {"name": "Discovered"}}
-    assert source.stem == Path.cwd() / CONFIG_FILENAME
+    assert source.stem == Path.cwd() / PROJECT_CONFIG_PATH
 
 
-def test_preferred_config_takes_priority(tiers: Tiers) -> None:
+def test_legacy_config_is_ignored(tiers: Tiers) -> None:
     legacy = _write(
-        tiers.config(tiers.project), "site:\n  name: legacy\n  author: lower\n"
+        tiers.project / CONFIG_FILENAME, "site:\n  name: legacy\n  author: lower\n"
     )
     nested = _write(tiers.project / ".neon/ssg.yaml", "site:\n  name: nested\n")
     source = discover()
@@ -70,7 +80,10 @@ def test_preferred_config_takes_priority(tiers: Tiers) -> None:
         assert discover().stem == nested
         assert discover().resolution_root == tiers.project
     nested.unlink()
-    assert discover().stem == legacy
+    with pytest.raises(UnreadableConfigError, match=r"ssg\.yaml"):
+        discover()
+    with pytest.raises(UnreadableConfigError, match="Move"):
+        discover(legacy)
 
 
 def test_only_supported_config_locations_are_discovered(tiers: Tiers) -> None:
@@ -107,9 +120,10 @@ def test_invalid_preferred_configuration_does_not_fall_back(tiers: Tiers) -> Non
     assert preferred.is_file()
 
 
-def test_no_config_anywhere_is_not_an_error(tiers: Tiers) -> None:
-    assert discover().parser.data == {}
-    assert tiers.project.exists()
+def test_missing_project_config_is_an_error(tiers: Tiers) -> None:
+    tiers.config(tiers.project).unlink()
+    with pytest.raises(UnreadableConfigError, match="ssg init"):
+        discover()
 
 
 def test_the_project_tier_beats_the_user_tier_which_beats_the_system_tier(
@@ -195,7 +209,7 @@ def test_a_malformed_config_is_an_error(tiers: Tiers) -> None:
         discover()
 
     assert exc_info.value.exit_code == 2
-    assert CONFIG_FILENAME in str(exc_info.value)
+    assert PROJECT_CONFIG_PATH.name in str(exc_info.value)
 
 
 def test_a_config_that_is_not_a_mapping_is_an_error(tiers: Tiers) -> None:
@@ -223,7 +237,7 @@ def test_the_resolution_root_is_the_working_directory_without_a_flag(
 def test_the_resolution_root_is_the_named_files_parent_with_a_flag(
     tiers: Tiers,
 ) -> None:
-    named = _write(tiers.project / "docs" / CONFIG_FILENAME, "site:\n  name: Deep\n")
+    named = _write(tiers.project / "docs" / "custom.yaml", "site:\n  name: Deep\n")
 
     source = discover(named)
 
