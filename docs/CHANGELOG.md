@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 - Publish Markdown blog posts with paginated listings, an archive and
   language-specific Atom feeds when `site.url` is set.
 - Preview draft posts with `ssg serve --drafts`.
+- Transform Markdown with explicitly configured Python plugins using
+  `neon_ssg.plugins` API version 1.
+- Install site packages with `ssg plugin add` and watch editable plugin
+  sources, including directories outside the project.
 
 ### Changed
 

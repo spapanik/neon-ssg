@@ -469,7 +469,8 @@ Supported settings are site name, description, author, copyright and URL;
 content roots, assets, path cleanup expressions, includes, navigation and
 error-page path; repository URL, name, provider, branch and edit path;
 theme logo, favicon, fonts, repository icon and features; Markdown Mermaid;
-languages, fallback, translated navigation and theme labels, blog pagination.
+languages, fallback, translated navigation and theme labels, blog pagination
+and [plugins](plugins.md).
 The theme feature list can enable `search`, `code.copy`, `nav.index_pages`,
 `nav.breadcrumbs`, `nav.back_to_top`, `nav.tracking`, `toc.follow` and
 `content.tooltips`. Omitting the list enables search, code copying and
@@ -479,8 +480,8 @@ warnings as build errors.
 
 ## Preview recovery
 
-The preview supervisor watches the project tree, configured external docs
-and include directories found at startup, excluding the output directory,
+The preview supervisor watches the project tree, configured external docs,
+include directories and editable plugin roots found at startup. It excludes the output directory,
 virtual environments (`.ssg-venv`, `.ssg-uv` and `.venv`) and common caches. Changes are
 batched by the watcher and builds run serially in fresh Python workers. Edits during a build
 invalidate that generation and queue another build. Reload occurs only

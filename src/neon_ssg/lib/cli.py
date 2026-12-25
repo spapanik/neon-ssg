@@ -11,7 +11,7 @@ sys.tracebacklimit = 0
 
 @dataclass(frozen=True, slots=True)
 class CLIArgs:
-    subcommand: Literal["build", "serve", "init"]
+    subcommand: Literal["build", "serve", "init", "plugin"]
     verbosity: int
     host: str = "127.0.0.1"
     port: int = 8000
@@ -19,6 +19,8 @@ class CLIArgs:
     project_dir: Path | None = None
     locked: bool = False
     drafts: bool = False
+    package: str = ""
+    editable: bool = False
 
 
 def parse_args() -> CLIArgs:
@@ -44,12 +46,23 @@ def parse_args() -> CLIArgs:
     parent_parser.add_argument(
         "--project-dir", type=Path, help="site project directory"
     )
+    subparsers = parser.add_subparsers(dest="subcommand", required=True)
+    plugin_parser = subparsers.add_parser("plugin", help="manage site plugins")
+    actions = plugin_parser.add_subparsers(required=True)
+    add = actions.add_parser(
+        "add", parents=[parent_parser], help="install a package with uv"
+    )
+    add.add_argument("package", help="package requirement or local directory")
+    add.add_argument(
+        "--editable",
+        action="store_true",
+        help="install a local package in editable mode",
+    )
     parent_parser.add_argument(
         "--locked",
         action="store_true",
         help="require a synchronised locked project environment",
     )
-    subparsers = parser.add_subparsers(dest="subcommand", required=True)
     subparsers.add_parser(
         "init", parents=[parent_parser], help="initialise a site project"
     )
@@ -83,6 +96,8 @@ def parse_args() -> CLIArgs:
         port=getattr(args, "port", 8000),
         strict=getattr(args, "strict", False),
         project_dir=args.project_dir,
-        locked=args.locked,
+        locked=getattr(args, "locked", False),
         drafts=getattr(args, "drafts", False),
+        package=getattr(args, "package", ""),
+        editable=getattr(args, "editable", False),
     )

@@ -56,9 +56,10 @@ using `uv venv`. Site dependencies are resolved and installed by uv.
 
 An explicit project installation, such as `uv run ssg`, runs directly when
 its runtime requirements are satisfied. Sites without a neon-ssg dependency
-in their project metadata use the installed interpreter. Plugin execution
-is planned separately; declared plugin packages and their dependencies are
-included in the environment checks.
+in their project metadata use the installed interpreter. To manage
+[plugins](usage/plugins.md), declare neon-ssg in the site's dependencies
+and run `ssg plugin add <package>`. The environment check includes plugin
+packages and their dependencies.
 
 ## Locked CI builds
 

@@ -29,12 +29,16 @@ from neon_ssg.lib.diagnostics import (
 )
 from neon_ssg.lib.exceptions import BuildFailedError
 from neon_ssg.lib.locales import direction, labels
+from neon_ssg.lib.plugins import load_plugins, transform
+from neon_ssg.plugins import Page
+
 if TYPE_CHECKING:
     from xml.etree.ElementTree import Element
 
     from jinja2 import Template
 
     from neon_ssg.lib.config import Config, DefaultTranslation, RepoConfig
+    from neon_ssg.lib.plugins import _Hook
 
 MARKER = ".neon-ssg"
 THEME_ROOT = Path(__file__).resolve().parent.parent / "theme"
@@ -838,6 +842,8 @@ def _theme(config: Config, files: dict[PurePosixPath, Path]) -> _Theme:
 
 @dataclass(slots=True)
 class _RenderedSite:
+    hooks: tuple[_Hook, ...]
+    dependencies: dict[Path, set[Path]] = field(default_factory=dict)
     sitemap: list[str] = field(default_factory=list)
     anchors: dict[PurePosixPath, _Anchors] = field(default_factory=dict)
     references: list[tuple[PurePosixPath, PurePosixPath, str]] = field(
@@ -881,6 +887,12 @@ def _render_locale(
         text = (
             post.body if post else source.read_text(encoding="utf-8") if source else ""
         )
+        if source is not None and site.hooks:
+            text = transform(
+                site.hooks,
+                Page(config.resolution_root, source, path, locale.language, text),
+                site.dependencies.setdefault(source, set()),
+            )
         extension_configs = dict(config.markdown.extension_config)
         if config.markdown.mermaid:
             superfences = dict(extension_configs.get("pymdownx.superfences", {}))
@@ -1081,7 +1093,8 @@ def build(
     collector: DiagnosticCollector | None = None,
     *,
     drafts: bool = False,
-) -> None:
+) -> dict[Path, set[Path]]:
+    """Publish a complete site and return additional inputs reported per source."""
     if collector is None:
         collector = DiagnosticCollector()
     if (
@@ -1220,7 +1233,7 @@ def build(
         staging.mkdir()
         theme_assets = staging / THEME_ASSETS
         shutil.copytree(THEME_ROOT / "assets", theme_assets)
-        rendered = _RenderedSite()
+        rendered = _RenderedSite(load_plugins(config, data))
         for locale in locales:
             _render_locale(
                 config, locale, theme, equivalents, base_url, staging, rendered
@@ -1292,3 +1305,4 @@ def build(
             if previous.exists():
                 previous.rename(output)
             raise
+    return rendered.dependencies

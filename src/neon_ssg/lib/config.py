@@ -89,6 +89,9 @@ def check_supported_settings(
     source: ConfigSource, collector: DiagnosticCollector
 ) -> None:
     for section, value in source.parser.data.items():
+        if section == "plugins":
+            # Module names and their options are validated during resolution.
+            continue
         if section not in _SUPPORTED_KEYS:
             unsupported = [str(section)]
         elif isinstance(value, Mapping):
@@ -681,6 +684,39 @@ def _translations(
     return default, tuple(others)
 
 
+def _plugins(source: ConfigSource, collector: DiagnosticCollector) -> tuple[str, ...]:
+    entries = source.parser.data.get("plugins", {})
+    if not isinstance(entries, Mapping):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.INVALID_CONFIG_VALUE,
+                "'plugins' must be a mapping of Python modules to options",
+                source=source.stem,
+            )
+        )
+        return ()
+    enabled = []
+    for name, options in entries.items():
+        if (
+            not isinstance(name, str)
+            or not all(part.isidentifier() for part in name.split("."))
+            or not isinstance(options, Mapping)
+            or not all(isinstance(key, str) for key in options)
+            or not isinstance(options.get("enabled", True), bool)
+        ):
+            collector.add(
+                diagnostic(
+                    DiagnosticCode.INVALID_CONFIG_VALUE,
+                    f"Invalid plugin {name!r}. Use a Python module name and an "
+                    "options mapping with an optional boolean 'enabled' key.",
+                    source=source.stem,
+                )
+            )
+        elif options.get("enabled", True):
+            enabled.append(name)
+    return tuple(enabled)
+
+
 def _page_size(value: object) -> int:
     if (
         isinstance(value, bool)
@@ -887,7 +923,7 @@ def resolve_config(
         i18n=i18n,
         versions=versions,
         assets=assets,
-        plugins=(),
+        plugins=_plugins(source, collector),
         config_stem=source.stem,
         resolution_root=root,
         default_translation=default_translation,

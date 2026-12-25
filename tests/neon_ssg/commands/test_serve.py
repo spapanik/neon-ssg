@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
 import signal
 import socket
@@ -44,9 +45,27 @@ def _until(check: Callable[[], bool]) -> None:
 
 
 def test_serve_rebuilds_and_recovers(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
+    project = tmp_path / "project"
+    project.mkdir()
+    plugin = tmp_path / "plugin"
+    plugin.mkdir()
+    module = plugin / "preview_plugin.py"
+    code = (
+        "import os, sys\n"
+        "from neon_ssg.plugins import API_VERSION, Result\n"
+        "def transform(page, options):\n"
+        "    label = f'version-one {os.getpid()} {sys.executable}'\n"
+        "    return Result(page.markdown + '\\n\\n' + label)\n"
+    )
+    module.write_text(code, encoding="utf-8")
+    (project / "pyproject.toml").write_text(
+        '[project]\nname = "site"\ndependencies = ["neon-ssg", "preview-plugin"]\n'
+        '[tool.uv.sources]\npreview-plugin = {path = "../plugin", editable = true}\n',
+        encoding="utf-8",
+    )
+    docs = project / "docs"
     docs.mkdir()
-    preferred = tmp_path / ".neon/ssg.yaml"
+    preferred = project / ".neon/ssg.yaml"
     preferred.parent.mkdir()
     preferred.write_text("site:\n  name: Initial configuration\n", encoding="utf-8")
     page = docs / "index.md"
@@ -69,6 +88,7 @@ def test_serve_rebuilds_and_recovers(tmp_path: Path) -> None:
                 ),
             ],
             cwd=preferred.parent,
+            env=dict(os.environ, PYTHONPATH=str(plugin)),
             stdout=subprocess.DEVNULL,
             stderr=log,
             creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
@@ -113,18 +133,31 @@ def test_serve_rebuilds_and_recovers(tmp_path: Path) -> None:
                     and extra_deleted()
                 )
             )
-            legacy = tmp_path / "neon-ssg.yaml"
+            legacy = project / "neon-ssg.yaml"
             legacy.write_text("site:\n  name: Legacy configuration\n", encoding="utf-8")
             preferred.unlink()
             _until(lambda: "ssg.yaml" in str(status()["error"]))
             preferred.write_text(
-                "site:\n  name: Preferred configuration\n", encoding="utf-8"
+                "site:\n  name: Preferred configuration\n"
+                "plugins: {preview_plugin: {}}\n",
+                encoding="utf-8",
             )
             _until(lambda: b"Preferred configuration" in get("/"))
-            (tmp_path / "uv.lock").write_text("changed", encoding="utf-8")
+            first = get("/")
+            assert b"version-one" in first
+            assert sys.executable.encode() in first
+            module.write_text("raise RuntimeError('plugin failed')", encoding="utf-8")
+            _until(lambda: "plugin failed" in str(status()["error"]))
+            assert get("/") == first
+            module.write_text(
+                code.replace("version-one", "version-two"), encoding="utf-8"
+            )
+            _until(lambda: status()["error"] is None and b"version-two" in get("/"))
+            assert sys.executable.encode() in get("/")
+            (plugin / "pyproject.toml").write_text("changed", encoding="utf-8")
             _until(lambda: status()["error"] is not None)
             assert "restart" in str(status()["error"])
-            assert not (tmp_path / "site").exists()
+            assert not (project / "site").exists()
         finally:
             failure = sys.exception()
             try:
@@ -154,6 +187,18 @@ def test_watch_paths_include_external_sources(tmp_path: Path) -> None:
     project.mkdir()
     docs = tmp_path / "manual"
     docs.mkdir()
+    plugin = tmp_path / "plugin"
+    plugin.mkdir()
+    (project / "pyproject.toml").write_text(
+        '[project]\nname = "site"\ndependencies = ["neon-ssg", "plugin"]\n'
+        '[tool.uv.sources]\nplugin = {path = "../plugin", editable = true}\n'
+        'other = [{path = "../plugin/src", editable = true}, '
+        '{path = "local", editable = true}, {path = "missing", editable = true}]\n'
+        'ordinary = {path = "../ordinary"}\n',
+        encoding="utf-8",
+    )
+    (plugin / "src").mkdir()
+    (project / "local").mkdir()
     (project / ".neon").mkdir()
     (project / ".neon/ssg.yaml").write_text(
         "content:\n  docs_root: ../manual\n  site_root: public\n"
@@ -162,7 +207,7 @@ def test_watch_paths_include_external_sources(tmp_path: Path) -> None:
     )
     with chdir(project):
         roots, excluded = _watch_paths(project)
-    assert docs in roots
+    assert roots == [project, plugin, docs, tmp_path]
     assert excluded == [project / "public"]
 
 

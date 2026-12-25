@@ -14,18 +14,26 @@ from neon_ssg.lib.diagnostics import DiagnosticCollector
 from neon_ssg.lib.exceptions import NeonSSGError
 from neon_ssg.lib.loader import config_directory_root, discover
 from neon_ssg.lib.preview import Preview
+from neon_ssg.lib.requirements import project_requirements
 from neon_ssg.lib.watcher import watch_changes
 
 
 def _watch_paths(root: Path) -> tuple[list[Path], list[Path]]:
+    paths: list[Path] = [root]
+    project = project_requirements(root)
+    if project is not None:
+        for source_root in sorted(project.editable_roots()):
+            if source_root.is_dir() and not any(
+                source_root.is_relative_to(path) for path in paths
+            ):
+                paths.append(source_root)
     try:
         source = discover()
         config = resolve_config(source, DiagnosticCollector())
     except NeonSSGError:
-        return [root], [root / "site"]
-    paths: list[Path] = [root]
+        return paths, [root / "site"]
     docs: Path = config.content.docs_root
-    if docs.is_dir() and not docs.is_relative_to(root):
+    if docs.is_dir() and not any(docs.is_relative_to(path) for path in paths):
         paths.append(docs)
     content = source.parser.data.get("content", {})
     if isinstance(content, dict):

@@ -27,6 +27,20 @@ class ProjectRequirements:
     sources: Mapping[str, object]
     root: Path
 
+    def editable_roots(self) -> set[Path]:
+        """Find declared editable packages without importing their modules."""
+        roots: set[Path] = set()
+        for value in self.sources.values():
+            alternatives = value if isinstance(value, list) else [value]
+            for source in alternatives:
+                if (
+                    isinstance(source, Mapping)
+                    and source.get("editable") is True
+                    and isinstance(source.get("path"), str)
+                ):
+                    roots.add((self.root / str(source["path"])).resolve())
+        return roots
+
 
 def project_requirements(root: Path) -> ProjectRequirements | None:
     metadata = root / "pyproject.toml"

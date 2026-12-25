@@ -750,6 +750,7 @@ def test_edit_path_requires_supported_provider(tmp_path: Path) -> None:
     "config",
     [
         "theme: false",
+        "unknown: true",
         "theme:\n  features: false",
         "theme:\n  features: [false, search]",
         "theme:\n  name: other\n  features: [search]\nplugins: {}",

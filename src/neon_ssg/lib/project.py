@@ -193,28 +193,60 @@ def check_environment(root: Path, environment: Path) -> None:
         raise BuildFailedError(msg)
 
 
+def _prepare_environment(root: Path, environment: Path) -> str:
+    uv = _uv(root)
+    if not (environment / "pyvenv.cfg").is_file():
+        _run_setup(
+            [uv, "venv", str(environment)],
+            root,
+            environment,
+            f"Could not create the project environment at {environment}.",
+        )
+    return uv
+
+
+def _sync(root: Path, environment: Path, uv: str, *, locked: bool) -> None:
+    command = [uv, "sync", "--no-dev", "--project", str(root)]
+    if locked:
+        command.append("--locked")
+    sys.stderr.write(f"Synchronising the neon-ssg environment at {environment}\n")
+    _run_setup(
+        command,
+        root,
+        environment,
+        f"Could not synchronise {environment}. Check the uv output and retry.",
+    )
+
+
+def add_plugin(root: Path, package: str, *, editable: bool = False) -> None:
+    if project_requirements(root) is None:
+        msg = (
+            "Plugin installation requires .neon/ssg.yaml and a pyproject.toml "
+            "declaring neon-ssg. Run ssg init for a new site."
+        )
+        raise BuildFailedError(msg)
+    environment = root / SSG_ENVIRONMENT
+    _validate_environment_path(environment)
+    uv = _prepare_environment(root, environment)
+    command = [uv, "add", "--no-sync", "--project", str(root)]
+    if editable:
+        command.append("--editable")
+    _run_setup(
+        [*command, "--", package],
+        root,
+        environment,
+        f"Could not add {package!r}. Check the uv output and retry.",
+    )
+    _sync(root, environment, uv, locked=True)
+    sys.stdout.write("Enable the Python module under plugins in .neon/ssg.yaml.\n")
+
+
 def delegate(root: Path, arguments: list[str], *, synchronise: bool = False) -> int:
     environment = root / SSG_ENVIRONMENT
     _validate_environment_path(environment)
     if synchronise:
-        uv = _uv(root)
-        if not (environment / "pyvenv.cfg").is_file():
-            _run_setup(
-                [uv, "venv", str(environment)],
-                root,
-                environment,
-                f"Could not create the project environment at {environment}.",
-            )
-        command = [uv, "sync", "--no-dev", "--project", str(root)]
-        if (root / "uv.lock").is_file():
-            command.append("--locked")
-        sys.stderr.write(f"Synchronising the neon-ssg environment at {environment}\n")
-        _run_setup(
-            command,
-            root,
-            environment,
-            f"Could not synchronise {environment}. Check the uv output and retry.",
-        )
+        uv = _prepare_environment(root, environment)
+        _sync(root, environment, uv, locked=(root / "uv.lock").is_file())
     else:
         check_environment(root, environment)
         uv = _uv(root)

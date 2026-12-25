@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 class BuildCommand(BaseCommand):
-    __slots__ = ("drafts", "site_root", "strict")
+    __slots__ = ("dependencies", "drafts", "site_root", "strict")
 
     def __init__(
         self,
@@ -29,6 +29,7 @@ class BuildCommand(BaseCommand):
         self.site_root = site_root
         self.strict = strict
         self.drafts = drafts
+        self.dependencies: dict[Path, set[Path]] = {}
 
     def run(self) -> None:
         source = discover()
@@ -41,4 +42,6 @@ class BuildCommand(BaseCommand):
             config = replace(
                 config, content=replace(config.content, site_root=self.site_root)
             )
-        build(config, source.parser.data, collector, drafts=self.drafts)
+        self.dependencies = build(
+            config, source.parser.data, collector, drafts=self.drafts
+        )

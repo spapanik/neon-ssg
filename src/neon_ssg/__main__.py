@@ -11,6 +11,7 @@ from neon_ssg.commands.serve import ServeCommand
 from neon_ssg.lib.cli import CLIArgs, parse_args
 from neon_ssg.lib.exceptions import BuildFailedError, NeonSSGError
 from neon_ssg.lib.project import (
+    add_plugin,
     delegate,
     in_delegated_environment,
     initialise,
@@ -30,6 +31,8 @@ def _run(args: CLIArgs) -> None:
                 port=args.port,
                 drafts=args.drafts,
             ).run()
+        case "plugin":
+            add_plugin(Path.cwd(), args.package, editable=args.editable)
         case "init":  # pragma: no branch
             initialise(Path.cwd())
 
@@ -43,7 +46,7 @@ def main(*, worker: bool = False) -> None:
             else project_root(args.project_dir)
         )
         with chdir(root):
-            if args.subcommand == "init":
+            if args.subcommand in {"init", "plugin"}:
                 _run(args)
             elif worker:
                 if not in_delegated_environment(root):

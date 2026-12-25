@@ -15,7 +15,8 @@ neon-ssg is an early-stage Python static site generator for documentation.
 It turns Markdown and assets into a static site with configurable navigation.
 The project is intended to grow into a richer documentation experience.
 `ssg build` produces a static site, and `ssg serve` provides a local preview
-with live reload. Sites can include translated pages, a blog and Atom feeds.
+with live reload. Sites can include translated pages, a blog, Atom feeds
+and [Python plugins](usage/plugins.md).
 
 Install the package with Python 3.11.5 or newer, then run `ssg build` from a
 project containing `.neon/ssg.yaml` and a `docs/` directory. The generated site is written to

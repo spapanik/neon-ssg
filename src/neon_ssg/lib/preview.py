@@ -53,6 +53,11 @@ class Preview:
                 self.process = subprocess.Popen(  # noqa: S603
                     [
                         sys.executable,
+                        # A same-size edit within a second can otherwise reuse
+                        # stale bytecode from an editable plugin.
+                        "-B",
+                        "-X",
+                        f"pycache_prefix={generation / 'bytecode'}",
                         "-m",
                         "neon_ssg.preview_worker",
                         str(output),
