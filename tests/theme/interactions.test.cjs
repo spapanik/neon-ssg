@@ -23,7 +23,7 @@ test.before(async () => {
     write(".neon/ssg.yaml", `site: {name: Manual, url: 'https://example.org/manual/'}
 theme:
   features: [nav.instant_progress, nav.back_to_top, toc.follow, code.copy,
-             code.annotate, search, content.tooltips]
+             code.annotate, search.suggest, search.share, content.tooltips]
 translations:
   default: [{name: English, lang: en, link: en}]
   alternate: [{name: Français, lang: fr, link: fr}]
@@ -141,6 +141,49 @@ test("keyboard and touch annotations leave the copied code clean", options, asyn
     await page.locator(".code-copy").tap();
     await page.locator(".copy-feedback").filter({hasText: "Copied"}).waitFor();
     assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(), "print(42)");
+});
+
+test("suggestions and shared URLs follow the locale and preserve the subpath", options, async t => {
+    const page = await open(t, "fr/?mode=1#home");
+    const input = page.locator("#neon-search");
+    await input.fill("CAFE\u0301");
+    await page.locator(".search-suggestions button").waitFor();
+    await input.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    assert.equal(await input.inputValue(), "Café & thé");
+    await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {value: undefined}));
+    await page.locator(".search-share").click();
+    const url = new URL(await page.locator(".search-link").inputValue());
+    assert.equal(url.pathname, "/manual/fr/");
+    assert.equal(url.searchParams.get("mode"), "1");
+    assert.equal(url.searchParams.get("q"), "Café & thé");
+    assert.equal(url.hash, "#home");
+    await page.goto(url.href);
+    await page.locator(".search-matches a").waitFor();
+    assert.equal(await input.inputValue(), "Café & thé");
+    assert.equal(await page.locator(".search-matches a").innerText(), "Café & thé");
+    await input.fill("");
+    assert.equal(await page.locator(".search-results").isVisible(), false);
+    assert.equal(new URL(page.url()).searchParams.has("q"), false);
+});
+
+test("search ignores stale queries, handles empty indexes and retries errors", options, async t => {
+    const page = await open(t);
+    let attempts = 0;
+    await page.route("**/search.json", route => {
+        attempts++;
+        return attempts === 1 ? route.abort() : route.fulfill({json: []});
+    });
+    const input = page.locator("#neon-search");
+    await input.fill("guide");
+    await page.getByText("Search unavailable. Try again.").waitFor();
+    await input.fill("old");
+    await input.fill("new");
+    await page.getByText("No matching pages.").waitFor();
+    assert.equal(attempts, 2);
+    assert.equal(await page.locator(".search-suggestions").isVisible(), false);
+    await input.press("Escape");
+    assert.equal(await page.locator(".search-results").isVisible(), false);
 });
 
 test("without JavaScript the links and explanations remain usable", options, async t => {

@@ -682,7 +682,7 @@ def test_unsupported_settings_warn_and_strict_fails(tmp_path: Path) -> None:
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs/index.md").write_text("# Home", encoding="utf-8")
     (tmp_path / ".neon/ssg.yaml").write_text(
-        "theme:\n  features: [search.suggest]\n  unknown: true\n",
+        "theme:\n  features: [search.unsupported]\n  unknown: true\n",
         encoding="utf-8",
     )
     with chdir(tmp_path):

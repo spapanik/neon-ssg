@@ -54,6 +54,8 @@ SUPPORTED_THEME_FEATURES: Final[frozenset[str]] = DEFAULT_THEME_FEATURES | {
     "code.annotate",
     "nav.instant",
     "nav.instant_progress",
+    "search.suggest",
+    "search.share",
     "nav.breadcrumbs",
     "nav.back_to_top",
     "nav.tracking",
@@ -167,6 +169,8 @@ def _theme_features(
     enabled = set(features)
     if "nav.instant_progress" in enabled:
         enabled.add("nav.instant")
+    if enabled & {"search.suggest", "search.share"}:
+        enabled.add("search")
     return frozenset(enabled)
 
 

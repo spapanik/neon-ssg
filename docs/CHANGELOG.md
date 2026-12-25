@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 - Link numbered code comments to Markdown explanations with `code.annotate`.
 - Enable instant navigation with `nav.instant` and optional loading feedback
   with `nav.instant_progress`.
+- Suggest queries from localised page titles with `search.suggest` and copy
+  links that restore a query with `search.share`.
 
 ## [0.6.0] - 2026-12-25
 

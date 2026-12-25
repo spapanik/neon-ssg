@@ -426,6 +426,13 @@ including nested and Unicode URLs.
 The index records each page's language and content kind. Navigation remains
 available when JavaScript or the search index is unavailable.
 
+Enable `search.suggest` to offer up to five matching titles as queries.
+Select a suggestion by touch or use the arrow keys and Enter. Escape closes
+the results. Enable `search.share` to copy a link with the query in the
+`q` parameter. If clipboard access fails, the theme selects the link for
+manual copying. Opening the link restores the search on the same page and
+in the same language. Both features enable search automatically.
+
 ## Rich Markdown
 
 With `code.copy`, fenced code blocks provide a copy icon in the top corner
@@ -508,9 +515,9 @@ theme logo, favicon, fonts, repository icon and features; Markdown Mermaid;
 languages, fallback, translated navigation and theme labels, blog pagination
 and [plugins](plugins.md).
 Omitting `theme.features` enables `search`, `code.copy` and `nav.index_pages`.
-Other options include `code.annotate`, `nav.instant`, `nav.instant_progress`,
-`nav.breadcrumbs`, `nav.back_to_top`, `nav.tracking`, `toc.follow` and
-`content.tooltips`.
+Other options include `code.annotate`, `search.suggest`, `search.share`,
+`nav.instant`, `nav.instant_progress`, `nav.breadcrumbs`, `nav.back_to_top`,
+`nav.tracking`, `toc.follow` and `content.tooltips`.
 Unsupported settings produce warnings. Use `ssg build --strict` to treat
 warnings as build errors.
 

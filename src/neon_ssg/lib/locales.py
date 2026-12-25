@@ -11,6 +11,10 @@ _LABELS = {
     "en": {
         "annotation": "Annotation",
         "loading": "Loading page",
+        "suggestions": "Suggested searches",
+        "share": "Share search",
+        "link_copied": "Link copied",
+        "search_link": "Search link",
         "skip": "Skip to content",
         "search": "Search documentation",
         "searching": "Searching…",
@@ -42,6 +46,10 @@ _LABELS = {
     "fr": {
         "annotation": "Annotation",
         "loading": "Chargement de la page",
+        "suggestions": "Recherches suggérées",
+        "share": "Partager la recherche",
+        "link_copied": "Lien copié",
+        "search_link": "Lien de recherche",
         "skip": "Aller au contenu",
         "search": "Rechercher dans la documentation",
         "searching": "Recherche…",
@@ -73,6 +81,10 @@ _LABELS = {
     "el": {
         "annotation": "Σημείωση",
         "loading": "Φόρτωση σελίδας",
+        "suggestions": "Προτεινόμενες αναζητήσεις",
+        "share": "Κοινοποίηση αναζήτησης",
+        "link_copied": "Αντιγραφή συνδέσμου επιτυχής",
+        "search_link": "Σύνδεσμος αναζήτησης",
         "skip": "Μετάβαση στο περιεχόμενο",
         "search": "Αναζήτηση στην τεκμηρίωση",
         "searching": "Αναζήτηση…",
@@ -104,6 +116,10 @@ _LABELS = {
     "ar": {
         "annotation": "ملاحظة",
         "loading": "جارٍ تحميل الصفحة",
+        "suggestions": "عمليات بحث مقترحة",
+        "share": "مشاركة البحث",
+        "link_copied": "تم نسخ الرابط",
+        "search_link": "رابط البحث",
         "skip": "تخطّ إلى المحتوى",
         "search": "بحث في التوثيق",
         "searching": "جارٍ البحث…",

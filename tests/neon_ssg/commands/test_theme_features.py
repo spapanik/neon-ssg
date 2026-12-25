@@ -124,6 +124,8 @@ def test_invalid_annotations(tmp_path: Path, comments: str, notes: str) -> None:
         ("nav.instant", {"instant.js"}),
         ("nav.instant_progress", {"instant.js", "page-progress"}),
         ("search", {"search.js"}),
+        ("search.share", {"search.js", "search-share"}),
+        ("search.suggest", {"search.js", "search-suggestions"}),
     ],
 )
 def test_feature_flags(tmp_path: Path, features: str, expected: set[str]) -> None:
@@ -132,5 +134,7 @@ def test_feature_flags(tmp_path: Path, features: str, expected: set[str]) -> Non
         "instant.js",
         "page-progress",
         "search.js",
+        "search-share",
+        "search-suggestions",
     ):
         assert (marker in html) == (marker in expected)

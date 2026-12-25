@@ -220,3 +220,21 @@ main details > summary { cursor: pointer; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
     .page-progress::before { animation: none; width: 100%; }
 }
+
+.search-suggestions p { margin-block: 0 .4rem; color: var(--muted); }
+.search-suggestions ul { display: flex; flex-wrap: wrap; gap: .35rem; }
+.search-results button {
+    background: var(--accent-surface);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .45rem .65rem;
+    min-height: 2.5rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.search-results button:hover { border-color: var(--accent); }
+.site-header .search-results :focus-visible { outline-color: var(--focus); }
+.search-link { margin-block-start: .5rem; }
+.share-feedback { margin-inline-start: .5rem; }
