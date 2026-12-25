@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 ### Added
 
 - Link numbered code comments to Markdown explanations with `code.annotate`.
+- Enable instant navigation with `nav.instant` and optional loading feedback
+  with `nav.instant_progress`.
 
 ## [0.6.0] - 2026-12-25
 

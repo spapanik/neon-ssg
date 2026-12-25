@@ -10,6 +10,7 @@ if TYPE_CHECKING:
 _LABELS = {
     "en": {
         "annotation": "Annotation",
+        "loading": "Loading page",
         "skip": "Skip to content",
         "search": "Search documentation",
         "searching": "Searching…",
@@ -40,6 +41,7 @@ _LABELS = {
     },
     "fr": {
         "annotation": "Annotation",
+        "loading": "Chargement de la page",
         "skip": "Aller au contenu",
         "search": "Rechercher dans la documentation",
         "searching": "Recherche…",
@@ -70,6 +72,7 @@ _LABELS = {
     },
     "el": {
         "annotation": "Σημείωση",
+        "loading": "Φόρτωση σελίδας",
         "skip": "Μετάβαση στο περιεχόμενο",
         "search": "Αναζήτηση στην τεκμηρίωση",
         "searching": "Αναζήτηση…",
@@ -100,6 +103,7 @@ _LABELS = {
     },
     "ar": {
         "annotation": "ملاحظة",
+        "loading": "جارٍ تحميل الصفحة",
         "skip": "تخطّ إلى المحتوى",
         "search": "بحث في التوثيق",
         "searching": "جارٍ البحث…",

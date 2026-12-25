@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from neon_ssg.lib.preview import Preview
 
-SCRIPT = b"""<script>
+SCRIPT = b"""<script data-neon-preview>
 let revision = __NEON_REVISION__;
 async function poll() {
   try {

@@ -9,11 +9,12 @@
 {% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
 {% if equivalents|length > 1 %}{% for locale, url in equivalents %}<link rel="alternate" hreflang="{{ locale.lang }}" href="{{ url }}">
 {% endfor %}{% endif %}{% if feed_url %}<link rel="alternate" type="application/atom+xml" title="{{ ui.feed }}" href="{{ feed_url }}">{% endif %}
-<script src="{{ theme_url }}/appearance.js"></script>
-{% if "search" in features %}<script defer src="{{ theme_url }}/search.js"></script>{% endif %}
-{% if "code.copy" in features %}<script defer src="{{ theme_url }}/reading.js"></script>{% endif %}
-{% if "nav.back_to_top" in features or "nav.tracking" in features or "toc.follow" in features %}<script defer src="{{ theme_url }}/navigation.js"></script>{% endif %}
-{% if "content.tooltips" in features %}<script defer src="{{ theme_url }}/tooltips.js"></script>{% endif %}
+<script data-neon src="{{ theme_url }}/appearance.js"></script>
+{% if "search" in features %}<script data-neon defer src="{{ theme_url }}/search.js"></script>{% endif %}
+{% if "code.copy" in features %}<script data-neon defer src="{{ theme_url }}/reading.js"></script>{% endif %}
+{% if "nav.back_to_top" in features or "nav.tracking" in features or "toc.follow" in features %}<script data-neon defer src="{{ theme_url }}/navigation.js"></script>{% endif %}
+{% if "content.tooltips" in features %}<script data-neon defer src="{{ theme_url }}/tooltips.js"></script>{% endif %}
+{% if "nav.instant" in features %}<script data-neon defer src="{{ theme_url }}/instant.js"></script>{% endif %}
 <link rel="stylesheet" href="{{ theme_url }}/neon.css">
 <link rel="stylesheet" href="{{ theme_url }}/syntax.css">
 <style>{{ font_css }}</style>
@@ -25,7 +26,8 @@ import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.es
 mermaid.initialize({startOnLoad:true,securityLevel:"strict"});
 </script>
 {% endif %}</head>
-<body{% if "nav.tracking" in features %} data-nav-tracking{% endif %}>
+<body{% if "nav.tracking" in features %} data-nav-tracking{% endif %}{% if "nav.instant" in features %} data-neon-root="{{ theme_url }}/.."{% endif %}>
+{% if "nav.instant_progress" in features %}<div class="page-progress" role="progressbar" aria-label="{{ ui.loading }}" hidden></div>{% endif %}
 <a class="skip-link" href="#main-content">{{ ui.skip }}</a>
 <header class="site-header">
   <div class="brand">{% if logo %}<img src="{{ logo }}" alt="">{% endif %}{{ site_name }}</div>

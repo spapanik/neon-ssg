@@ -115,3 +115,22 @@ def test_invalid_annotations(tmp_path: Path, comments: str, notes: str) -> None:
     text = f"```python\n{comments}\n```\n\n{notes}"
     with pytest.raises(BuildFailedError, match=r"index.md.*invalid-annotation"):
         render(tmp_path, text, "code.annotate")
+
+
+@pytest.mark.parametrize(
+    ("features", "expected"),
+    [
+        ("", set()),
+        ("nav.instant", {"instant.js"}),
+        ("nav.instant_progress", {"instant.js", "page-progress"}),
+        ("search", {"search.js"}),
+    ],
+)
+def test_feature_flags(tmp_path: Path, features: str, expected: set[str]) -> None:
+    html = render(tmp_path, "# Home", features)
+    for marker in (
+        "instant.js",
+        "page-progress",
+        "search.js",
+    ):
+        assert (marker in html) == (marker in expected)

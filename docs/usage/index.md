@@ -65,6 +65,14 @@ link that becomes a floating control when scrolling with JavaScript.
 `nav.tracking` updates the URL fragment to the heading reached while scrolling
 without creating additional history entries.
 
+Enable `nav.instant` to fetch pages within the site and update the browser
+history, navigation, page metadata and content in place. Focus moves to the
+linked heading or the main content. A new navigation cancels a pending
+request. Links still work without JavaScript. The browser loads the full page
+if a fetch fails or the destination requires custom scripts or Mermaid.
+Use `nav.instant_progress` to enable instant navigation with a progress bar
+while the page loads.
+
 Markdown links to other Markdown pages are rewritten to their generated HTML
 paths. Missing linked pages and navigation targets fail the build. Other files
 are copied as assets. `index.md` and `README.md` produce `index.html` in their
@@ -499,11 +507,10 @@ error-page path; repository URL, name, provider, branch and edit path;
 theme logo, favicon, fonts, repository icon and features; Markdown Mermaid;
 languages, fallback, translated navigation and theme labels, blog pagination
 and [plugins](plugins.md).
-The theme feature list can enable `search`, `code.copy`, `code.annotate`,
-`nav.index_pages`,
+Omitting `theme.features` enables `search`, `code.copy` and `nav.index_pages`.
+Other options include `code.annotate`, `nav.instant`, `nav.instant_progress`,
 `nav.breadcrumbs`, `nav.back_to_top`, `nav.tracking`, `toc.follow` and
-`content.tooltips`. Omitting the list enables search, code copying and
-navigation index pages.
+`content.tooltips`.
 Unsupported settings produce warnings. Use `ssg build --strict` to treat
 warnings as build errors.
 

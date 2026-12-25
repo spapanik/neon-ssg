@@ -18,7 +18,7 @@
     }
 
     apply();
-    document.addEventListener("DOMContentLoaded", () => {
+    function initialise() {
         const control = document.getElementById("neon-appearance");
         control.value = preference;
         control.addEventListener("change", () => {
@@ -34,5 +34,8 @@
         if (window.matchMedia("(max-width: 48rem)").matches) {
             document.querySelector(".nav-menu").open = false;
         }
-    });
+    }
+
+    document.addEventListener("DOMContentLoaded", initialise);
+    document.addEventListener("neon:page", initialise);
 })();

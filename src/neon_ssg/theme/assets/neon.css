@@ -199,3 +199,24 @@ main details > summary { cursor: pointer; font-weight: 700; }
 @media (pointer: coarse) {
     .code-annotation { min-width: 2.75rem; min-height: 2.75rem; }
 }
+
+.page-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    height: .3rem;
+    background: var(--header);
+    z-index: 5;
+    overflow: hidden;
+}
+.page-progress::before {
+    content: "";
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: var(--signal);
+    animation: neon-progress 1s ease-in-out infinite alternate;
+}
+@keyframes neon-progress { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) {
+    .page-progress::before { animation: none; width: 100%; }
+}

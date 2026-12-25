@@ -52,6 +52,8 @@ DEFAULT_THEME_FEATURES: Final[frozenset[str]] = frozenset(
 )
 SUPPORTED_THEME_FEATURES: Final[frozenset[str]] = DEFAULT_THEME_FEATURES | {
     "code.annotate",
+    "nav.instant",
+    "nav.instant_progress",
     "nav.breadcrumbs",
     "nav.back_to_top",
     "nav.tracking",
@@ -162,7 +164,10 @@ def _theme_features(
             )
         )
         return DEFAULT_THEME_FEATURES
-    return frozenset(features)
+    enabled = set(features)
+    if "nav.instant_progress" in enabled:
+        enabled.add("nav.instant")
+    return frozenset(enabled)
 
 
 def _theme_icons(
