@@ -24,7 +24,12 @@ def _run(args: CLIArgs) -> None:
         case "build":
             BuildCommand(verbosity=args.verbosity, strict=args.strict).run()
         case "serve":
-            ServeCommand(verbosity=args.verbosity, host=args.host, port=args.port).run()
+            ServeCommand(
+                verbosity=args.verbosity,
+                host=args.host,
+                port=args.port,
+                drafts=args.drafts,
+            ).run()
         case "init":  # pragma: no branch
             initialise(Path.cwd())
 

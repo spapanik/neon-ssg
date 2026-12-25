@@ -75,6 +75,15 @@ runtime dependency set, allowing unrelated development packages to remain
 installed. If that check fails, the dedicated environment must already match
 the lockfile or the command fails without installing site dependencies.
 
+## Static hosting
+
+Publish the contents of `site/` or the directory chosen by
+`content.site_root`. Configure the host to serve directory indexes and the
+generated error page with HTTP status 404. Include `_neon/` in the deployment
+for theme assets and search. Set `site.url` to the public base URL including
+any deployment subpath. The build uses it for canonical links, the sitemap
+and blog feeds. The preview server is for local development.
+
 Publish the configured output directory as static files. The host must serve
 directory index files and redirect directory URLs to their trailing-slash
 forms. Set `site.url` to the public base URL including any subpath.

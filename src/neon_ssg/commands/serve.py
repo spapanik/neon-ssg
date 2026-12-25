@@ -42,12 +42,15 @@ def _watch_paths(root: Path) -> tuple[list[Path], list[Path]]:
 
 
 class ServeCommand(BaseCommand):
-    __slots__ = ("host", "port")
+    __slots__ = ("drafts", "host", "port")
 
-    def __init__(self, verbosity: int, host: str, port: int) -> None:
+    def __init__(
+        self, verbosity: int, host: str, port: int, *, drafts: bool = False
+    ) -> None:
         super().__init__(verbosity)
         self.host = host
         self.port = port
+        self.drafts = drafts
 
     def run(self) -> None:
         root = config_directory_root(Path.cwd().resolve())
@@ -55,7 +58,7 @@ class ServeCommand(BaseCommand):
         ready = threading.Event()
         events: queue.Queue[bool] = queue.Queue()
         with tempfile.TemporaryDirectory(prefix="neon-preview-") as tmp:
-            preview = Preview(root, Path(tmp))
+            preview = Preview(root, Path(tmp), drafts=self.drafts)
             server = PreviewServer((self.host, self.port), preview)
             paths, excluded = _watch_paths(root)
 

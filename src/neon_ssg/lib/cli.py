@@ -18,6 +18,7 @@ class CLIArgs:
     strict: bool = False
     project_dir: Path | None = None
     locked: bool = False
+    drafts: bool = False
 
 
 def parse_args() -> CLIArgs:
@@ -62,6 +63,9 @@ def parse_args() -> CLIArgs:
         "serve", parents=[parent_parser], help="build and serve the static site"
     )
     serve_parser.add_argument(
+        "--drafts", action="store_true", help="include draft blog posts in the preview"
+    )
+    serve_parser.add_argument(
         "--host", default="127.0.0.1", help="host interface to bind"
     )
     serve_parser.add_argument(
@@ -80,4 +84,5 @@ def parse_args() -> CLIArgs:
         strict=getattr(args, "strict", False),
         project_dir=args.project_dir,
         locked=args.locked,
+        drafts=getattr(args, "drafts", False),
     )

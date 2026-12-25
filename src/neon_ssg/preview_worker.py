@@ -13,7 +13,9 @@ from neon_ssg.lib.exceptions import NeonSSGError
 
 def main() -> None:
     try:
-        BuildCommand(verbosity=0, site_root=Path(sys.argv[1])).run()
+        BuildCommand(
+            verbosity=0, site_root=Path(sys.argv[1]), drafts="--drafts" in sys.argv[2:]
+        ).run()
     except NeonSSGError as exc:
         SGRString(exc, is_error=True).print()
         raise SystemExit(exc.exit_code) from exc

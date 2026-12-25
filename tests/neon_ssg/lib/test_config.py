@@ -73,6 +73,8 @@ SCHEMA_KEYS: dict[type[DataclassInstance], set[str]] = {
         "config_stem",
         "resolution_root",
         "default_translation",
+        "alternate_translations",
+        "blog",
     },
 }
 

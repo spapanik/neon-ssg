@@ -115,7 +115,7 @@ characters after case folding. It accepts `allow`, `warn` (the default), or
 generated links, not transliterated. Case folding and ASCII-only paths do not
 by themselves make a site secure.
 
-These settings apply to generated page routes and the default locale prefix.
+These settings apply to generated page routes and locale prefixes.
 Static asset paths retain their original names so references inside copied CSS
 and JavaScript continue to work.
 
@@ -212,32 +212,128 @@ and `docs/assets/img/favicon.ico`. With `content.assets: site-assets`, use
 `docs/site-assets/img/` instead. Both settings are optional. A configured image
 that cannot be found fails the build with the setting and expected path.
 
-## Default language URL
+## Translations
 
-To publish a site's default language beneath a stable URL prefix, configure a
-single default translation:
+For a single language, put pages directly in `docs/`. They keep their
+root-level URLs. The HTML language defaults to English.
+
+To publish multiple languages, give each one a source directory and a URL
+prefix. This example publishes `docs/en-gb/guide.md` at `/manual/en/guide/`
+and `docs/fr/guide.md` at `/manual/fr/guide/`.
 
 ```yaml
+site:
+    url: https://example.org/manual/
 translations:
     default:
-        - name: 🇬🇧 English
+        - name: English
+          lang: en-GB
           link: en/
           path: en-gb/
-          lang: en
+    alternate:
+        - name: Français
+          lang: fr
+          link: fr/
+          nav:
+              - Accueil: index.md
+              - Guide: guide.md
+        - name: العربية
+          lang: ar
+          link: ar/
+i18n:
+    fallback: true
 ```
 
-Markdown is read from `docs/en-gb/` and published under `en/`. When `path` is
-omitted, it defaults to `link`. Navigation targets are relative to the selected
-language's source directory. The `lang` value sets the generated HTML language;
-`name` is reserved for a future language selector. A static redirect at the
-site root points to the default language. Both `path` and `link` must be safe
-relative paths. Shared assets remain under `docs/assets/` (or the directory
-chosen by `content.assets`); links from language content can refer to them
-using paths relative to their source files.
+Use exactly one default entry. The site root redirects to its prefix. Each
+`lang` must be a distinct language tag. Use a readable language name for
+`name`, which labels the language selector. The source `path` defaults to
+`link`. Paths and prefixes must be relative, with separate, non-overlapping
+directories. The builder checks for collisions across languages, including
+case and Unicode normalisation differences.
 
-Alternate entries may be present under `translations.alternate`, but are not
-built, rendered in a selector, or checked for existence yet. Without a
-`translations` section, pages retain their existing root-level URLs.
+Each language can supply its own `nav` list. Otherwise it inherits
+`content.nav` or gets an automatic menu. Navigation and Markdown links
+use paths relative to that language's content tree. Shared assets live in
+`docs/assets/` or the directory set by `content.assets`. For example,
+`docs/fr/index.md` can link to `../assets/img/logo.svg`. Other files beside
+the Markdown pages are published under the language prefix.
+
+The theme sets the page language and uses right-to-left layout for languages
+such as Arabic and Hebrew. English, French, Greek and Arabic have built-in
+labels. Other languages start with English labels. Override individual labels
+under the language's `ui` mapping, for example `ui: {search: Chercher}`.
+The selector links equivalent pages and marks the current language.
+With `site.url`, each page has its own absolute canonical URL.
+
+### Missing translations
+
+Pages match by their generated paths after removing the language prefix.
+For example, `en-gb/guide/index.md` and `fr/guide/README.md` both match
+`guide/`. Use the same path for a translated post and translate its title,
+description and body independently.
+
+A missing alternate directory produces a `missing-translation` warning and
+is skipped. For an existing directory, each missing default page produces
+a warning. With fallback enabled, links and navigation for those pages
+point to the original. With `i18n.fallback: false`, the menu omits missing
+targets and Markdown links retain their text without a destination. In both
+cases, only actual translations appear in the selector, search index and
+feed. A missing default directory, invalid locale or conflicting output
+fails the build. Use `ssg build --strict` to make warnings fail the build.
+
+Preview rebuilds the site when you add, change or remove translations.
+Each successful build replaces the previous output, including search indexes
+and feeds.
+
+## Blog
+
+Enable the blog with `blog: {}` or set the number of posts per page.
+If you provide an explicit menu, add `blog/index.md` to it. The automatic
+menu includes the blog.
+
+```yaml
+blog:
+    page_size: 10
+content:
+    nav:
+        - Home: index.md
+        - Blog: blog/index.md
+```
+
+Save each post directly in `docs/blog/posts/` or in the corresponding
+language directory, for example `docs/fr/blog/posts/`. Start the Markdown
+file with a block of single-line fields between `---` lines.
+
+```markdown
+---
+title: A walk through Athens
+date: 2026-04-12
+description: Notes from the old city.
+draft: true
+---
+
+We started at the station.
+```
+
+Use plain text for the title and description. The title and calendar date
+(`YYYY-MM-DD`) are required. The description is optional and `draft`
+defaults to `false`. Dates control ordering, including future dates.
+Posts with the same date are ordered by source path. To preview drafts,
+run `ssg serve --drafts`. Normal builds and previews omit drafts from
+pages, navigation, search and the sitemap. Feeds always exclude drafts.
+
+The filename determines the URL using the normal page rules. For example,
+`blog/posts/athens.md` becomes `blog/posts/athens/`. The builder reserves
+`blog/` for the newest posts, `blog/archive/` for the complete list and
+`blog/page/2/` onwards for older posts. Each language has its own listings
+and empty state. A source that would overwrite a generated page or feed
+fails the build.
+
+Set `site.url` to the canonical deployment URL, including any subpath,
+to publish an Atom feed at `blog/feed.xml` for each language. For example,
+the French feed above is at `https://example.org/manual/fr/blog/feed.xml`.
+Serve it as `application/atom+xml`. The feed uses midnight UTC on each
+publication date and links directly to the published post.
 
 ## Fonts
 
@@ -314,8 +410,10 @@ keep its link in view in the sticky sidebar on wide screens.
 ## Search
 
 The theme offers browser-side search of page titles and Markdown text. The
-static JSON index is generated at `_neon/search.json` and fetched when a reader
-searches. Results link to matching pages, including nested and Unicode URLs.
+default language uses `_neon/search.json`. Each alternate language loads its
+own index, such as `_neon/search-fr.json`, when a reader searches. Posts are
+searchable by title, description and body. Results link to matching pages,
+including nested and Unicode URLs.
 The index records each page's language and content kind. Navigation remains
 available when JavaScript or the search index is unavailable.
 
@@ -371,7 +469,7 @@ Supported settings are site name, description, author, copyright and URL;
 content roots, assets, path cleanup expressions, includes, navigation and
 error-page path; repository URL, name, provider, branch and edit path;
 theme logo, favicon, fonts, repository icon and features; Markdown Mermaid;
-default language and default translation.
+languages, fallback, translated navigation and theme labels, blog pagination.
 The theme feature list can enable `search`, `code.copy`, `nav.index_pages`,
 `nav.breadcrumbs`, `nav.back_to_top`, `nav.tracking`, `toc.follow` and
 `content.tooltips`. Omitting the list enables search, code copying and
@@ -395,7 +493,9 @@ and a restart.
 
 ## Link diagnostics
 
-Missing local Markdown pages and navigation targets fail a build.
+Missing local Markdown pages and navigation targets fail a build. Missing
+translations follow the fallback rules above. Links to excluded drafts
+retain their text without a destination.
 Links to known rendered pages are checked for missing heading or HTML
 anchor IDs, including URL-encoded fragments and links on the same page.
 Missing fragments generate warnings and are preserved in output. With

@@ -23,6 +23,18 @@ def test_build_reports_serve_defaults() -> None:
 
     assert args.host == "127.0.0.1"
     assert args.port == 8000
+    assert not args.drafts
+
+
+@mock.patch.object(sys, "argv", new=["ssg", "serve", "--drafts"])
+def test_serve_previews_drafts() -> None:
+    assert parse_args().drafts
+
+
+@mock.patch.object(sys, "argv", new=["ssg", "build", "--drafts"])
+def test_build_rejects_drafts() -> None:
+    with pytest.raises(SystemExit, match="2"):
+        parse_args()
 
 
 @mock.patch.object(sys, "tracebacklimit", new=0)

@@ -66,7 +66,9 @@ def test_worker_entry_point(tmp_path: Path) -> None:
         patch("neon_ssg.commands.build.BuildCommand") as command,
     ):
         runpy.run_module("neon_ssg.preview_worker", run_name="__main__")
-    command.assert_called_once_with(verbosity=0, site_root=tmp_path / "site")
+    command.assert_called_once_with(
+        verbosity=0, site_root=tmp_path / "site", drafts=False
+    )
     command.return_value.run.assert_called_once_with()
 
 
@@ -126,7 +128,7 @@ def test_preview_builds_default_translation(tmp_path: Path) -> None:
     (tmp_path / ".neon/ssg.yaml").write_text(
         "translations:\n  default:\n    - name: English\n"
         "      path: en-gb\n      link: en\n      lang: en\n"
-        "  alternate:\n    - link: missing\n",
+        "  alternate:\n    - name: Français\n      link: missing\n      lang: fr\n",
         encoding="utf-8",
     )
     output = tmp_path / "generations"

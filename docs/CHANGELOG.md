@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+### Added
+
+- Build translated sites with language-specific navigation, search, theme
+  labels, right-to-left layout and a language selector.
+- Report missing translations and configure links to default-language pages
+  with `i18n.fallback`.
+- Publish Markdown blog posts with paginated listings, an archive and
+  language-specific Atom feeds when `site.url` is set.
+- Preview draft posts with `ssg serve --drafts`.
+
+### Changed
+
+- Validate alternate translation entries and publish local assets under their
+  language prefix. Shared assets keep their site-wide paths.
+
 ### Removed
 
 - Require `.neon/ssg.yaml` for project configuration. Move the old

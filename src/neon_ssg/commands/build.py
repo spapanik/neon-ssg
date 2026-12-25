@@ -15,14 +15,20 @@ if TYPE_CHECKING:
 
 
 class BuildCommand(BaseCommand):
-    __slots__ = ("site_root", "strict")
+    __slots__ = ("drafts", "site_root", "strict")
 
     def __init__(
-        self, verbosity: int, *, site_root: Path | None = None, strict: bool = False
+        self,
+        verbosity: int,
+        *,
+        site_root: Path | None = None,
+        strict: bool = False,
+        drafts: bool = False,
     ) -> None:
         super().__init__(verbosity)
         self.site_root = site_root
         self.strict = strict
+        self.drafts = drafts
 
     def run(self) -> None:
         source = discover()
@@ -35,4 +41,4 @@ class BuildCommand(BaseCommand):
             config = replace(
                 config, content=replace(config.content, site_root=self.site_root)
             )
-        build(config, source.parser.data, collector)
+        build(config, source.parser.data, collector, drafts=self.drafts)

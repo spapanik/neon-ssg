@@ -136,7 +136,7 @@ def test_include_source_is_relative_to_docs_directory(tmp_path: Path) -> None:
     with chdir(tmp_path):
         BuildCommand(verbosity=0).run()
     assert '<h1 id="licence">Licence</h1>' in (
-        tmp_path / "site" / "LICENSE" / "index.html"
+        tmp_path / "site" / "license" / "index.html"
     ).read_text(encoding="utf-8")
 
 
@@ -446,7 +446,10 @@ def test_default_translation_builds_prefixed_urls(tmp_path: Path) -> None:
         "  - Home: index.md\n  - Guide: guide/index.md\n",
         encoding="utf-8",
     )
-    with chdir(tmp_path):
+    with (
+        chdir(tmp_path),
+        pytest.warns(NeonSSGWarning, match="Missing fr translation directory"),
+    ):
         BuildCommand(0).run()
     home = (tmp_path / "site/en/index.html").read_text(encoding="utf-8")
     guide = (tmp_path / "site/en/guide/index.html").read_text(encoding="utf-8")

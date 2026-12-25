@@ -45,7 +45,7 @@ def test_serve_is_dispatched(serve_command: mock.MagicMock, tmp_path: Path) -> N
 
     assert serve_command.call_count == 1
     assert serve_command.call_args == mock.call(
-        verbosity=0, host="localhost", port=52467
+        verbosity=0, host="localhost", port=52467, drafts=False
     )
     assert serve_command.return_value.run.call_count == 1
     assert serve_command.return_value.run.call_args == mock.call()

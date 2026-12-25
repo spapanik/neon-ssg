@@ -20,8 +20,11 @@ T = TypeVar("T")
 class Preview:
     """Build generations in a worker and publish only successful output."""
 
-    def __init__(self, root: Path, temporary_root: Path) -> None:
+    def __init__(
+        self, root: Path, temporary_root: Path, *, drafts: bool = False
+    ) -> None:
         self.root = root
+        self.drafts = drafts
         self.temporary_root = temporary_root
         self.lock = threading.RLock()
         self.current: Path | None = None
@@ -48,7 +51,13 @@ class Preview:
             change_number = self.change_number
             try:
                 self.process = subprocess.Popen(  # noqa: S603
-                    [sys.executable, "-m", "neon_ssg.preview_worker", str(output)],
+                    [
+                        sys.executable,
+                        "-m",
+                        "neon_ssg.preview_worker",
+                        str(output),
+                        *(["--drafts"] if self.drafts else []),
+                    ],
                     cwd=self.root,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,

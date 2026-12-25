@@ -6,7 +6,7 @@ import re
 import shutil
 import tempfile
 import unicodedata
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
@@ -20,6 +20,7 @@ from markdown.treeprocessors import Treeprocessor
 from markupsafe import Markup
 from pymdownx.superfences import fence_div_format
 
+from neon_ssg.lib import blog
 from neon_ssg.lib.diagnostics import (
     DiagnosticCode,
     DiagnosticCollector,
@@ -27,11 +28,13 @@ from neon_ssg.lib.diagnostics import (
     diagnostic,
 )
 from neon_ssg.lib.exceptions import BuildFailedError
-
+from neon_ssg.lib.locales import direction, labels
 if TYPE_CHECKING:
     from xml.etree.ElementTree import Element
 
-    from neon_ssg.lib.config import Config, RepoConfig
+    from jinja2 import Template
+
+    from neon_ssg.lib.config import Config, DefaultTranslation, RepoConfig
 
 MARKER = ".neon-ssg"
 THEME_ROOT = Path(__file__).resolve().parent.parent / "theme"
@@ -143,6 +146,7 @@ class _Links(Treeprocessor):
         outputs: dict[PurePosixPath, PurePosixPath] | None = None,
         source_prefix: PurePosixPath | None = None,
         asset_root: PurePosixPath | None = None,
+        missing: set[PurePosixPath] | None = None,
     ) -> None:
         super().__init__()
         self.origin = origin
@@ -150,6 +154,7 @@ class _Links(Treeprocessor):
         self.outputs = outputs or {page: page_path(page) for page in pages}
         self.source_prefix = source_prefix
         self.asset_root = asset_root
+        self.missing = missing or set()
 
     def run(self, root: Element) -> None:
         for element in root.iter():
@@ -163,7 +168,7 @@ class _Links(Treeprocessor):
             if attribute is None:
                 continue
             href = element.get(attribute)
-            if not bool(href):
+            if href is None or not href:
                 continue
             parts = urlsplit(href)
             if (
@@ -182,6 +187,9 @@ class _Links(Treeprocessor):
                 )
                 if self.asset_root in shared.parents and shared in self.outputs:
                     path = shared
+            if path in self.missing:
+                del element.attrib[attribute]
+                continue
             if path not in self.outputs and unquote(parts.path).lower().endswith(".md"):
                 entry = diagnostic(
                     DiagnosticCode.BROKEN_LINK,
@@ -224,6 +232,7 @@ class _LinkExtension(Extension):
         outputs: dict[PurePosixPath, PurePosixPath] | None = None,
         source_prefix: PurePosixPath | None = None,
         asset_root: PurePosixPath | None = None,
+        missing: set[PurePosixPath] | None = None,
     ) -> None:
         super().__init__()
         self.origin = origin
@@ -231,6 +240,7 @@ class _LinkExtension(Extension):
         self.outputs = outputs or {page: page_path(page) for page in pages}
         self.source_prefix = source_prefix
         self.asset_root = asset_root
+        self.missing = missing or set()
 
     def extendMarkdown(self, md: markdown.Markdown) -> None:  # noqa: N802
         md.treeprocessors.register(
@@ -240,6 +250,7 @@ class _LinkExtension(Extension):
                 self.outputs,
                 self.source_prefix,
                 self.asset_root,
+                self.missing,
             ),
             "neon_links",
             5,
@@ -273,6 +284,7 @@ def _navigation(
     outputs: dict[PurePosixPath, PurePosixPath] | None = None,
     indexes: dict[PurePosixPath, PurePosixPath] | None = None,
     breadcrumbs: list[tuple[str, str | None]] | None = None,
+    missing: set[PurePosixPath] | None = None,
 ) -> str:
     if not isinstance(entries, list):
         msg = "content.nav must be a list"
@@ -344,8 +356,12 @@ def _navigation(
                 continue
             nested_breadcrumbs: list[tuple[str, str | None]] = []
             nested = _navigation(
-                children, pages, origin, outputs, indexes, nested_breadcrumbs
+                children, pages, origin, outputs, indexes, nested_breadcrumbs, missing
             )
+            if nested == "<ul></ul>" and missing is not None:
+                if target is not None:
+                    result.append(f"<li>{label}</li>")
+                continue
             if breadcrumbs is not None and not breadcrumbs and nested_breadcrumbs:
                 breadcrumbs.extend([(title, group_url), *nested_breadcrumbs])
             opened = (
@@ -360,6 +376,8 @@ def _navigation(
             )
         elif isinstance(value, str):
             page_target, query, fragment = _navigation_target(value)
+            if missing is not None and page_target in missing:
+                continue
             if page_target not in pages:
                 msg = f"content.nav: Navigation page not found: {value}"
                 raise BuildFailedError(msg)
@@ -426,12 +444,12 @@ class _Anchors(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
-        if bool(identifier := attributes.get("id")):
+        if identifier := attributes.get("id") or "":
             self.ids.add(identifier)
         if tag == "a":
-            if bool(name := attributes.get("name")):
+            if name := attributes.get("name") or "":
                 self.ids.add(name)
-            if bool(href := attributes.get("href")):
+            if href := attributes.get("href") or "":
                 self.links.append(href)
 
 
@@ -518,8 +536,551 @@ def _validate_portable_outputs(paths: list[PurePosixPath]) -> None:
         directories.update(parents)
 
 
+@dataclass(slots=True)
+class _Locale:
+    translation: DefaultTranslation | None
+    language: str
+    link: PurePosixPath
+    files: dict[PurePosixPath, Path]
+    pages: set[PurePosixPath]
+    outputs: dict[PurePosixPath, PurePosixPath]
+    skipped: set[PurePosixPath]
+    indexes: dict[PurePosixPath, PurePosixPath]
+    missing: set[PurePosixPath]
+    nav: list[object]
+    automatic: bool
+    posts: dict[PurePosixPath, blog.Post]
+    listings: dict[PurePosixPath, list[blog.Post]]
+    index_file: str
+
+    def url(self, path: PurePosixPath) -> str:
+        return _relative_url(PurePosixPath("index.html"), self.outputs[path])
+
+    def published_pages(self) -> set[PurePosixPath]:
+        return (self.files.keys() | self.listings.keys()) & (self.pages - self.skipped)
+
+    def page_map(self) -> dict[PurePosixPath, PurePosixPath]:
+        return {
+            self.outputs[path].relative_to(self.link): path
+            for path in self.published_pages()
+        }
+
+
+def _discover(
+    config: Config,
+    content: dict[str, object],
+    translation: DefaultTranslation | None,
+    collector: DiagnosticCollector,
+    *,
+    drafts: bool,
+) -> _Locale:
+    docs = config.content.docs_root.resolve()
+    output = config.content.site_root.resolve()
+    content_root = docs if translation is None else (docs / translation.path).resolve()
+    if not content_root.is_relative_to(docs) or not content_root.is_dir():
+        msg = f"Default translation directory not found or outside docs: {content_root}"
+        raise BuildFailedError(msg)
+    files = {
+        PurePosixPath(p.relative_to(content_root).as_posix()): p
+        for p in sorted(content_root.rglob("*"), key=lambda path: path.as_posix())
+        if p.is_file()
+        and not any(part.startswith(".") for part in p.relative_to(content_root).parts)
+    }
+    asset_root = PurePosixPath(config.content.assets)
+    if translation is not None:
+        asset_dir = docs / config.content.assets
+        # Assets are shared at the root of the documentation tree.
+        for p in sorted(asset_dir.rglob("*"), key=lambda path: path.as_posix()):
+            if p.is_file() and not any(
+                part.startswith(".") for part in p.relative_to(docs).parts
+            ):
+                key = PurePosixPath(p.relative_to(docs).as_posix())
+                if key in files:
+                    msg = f"Shared asset conflicts with translation content: {key}"
+                    raise BuildFailedError(msg)
+                files[key] = p
+    includes = content.get("include", [])
+    if not isinstance(includes, list):
+        msg = "content.include must be a list"
+        raise BuildFailedError(msg)
+    for entry in includes:
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("src"), str)
+            or not isinstance(entry.get("as"), str)
+        ):
+            msg = "Each content.include entry needs 'src' and 'as' paths"
+            raise BuildFailedError(msg)
+        include_target = _safe_path(entry["as"])
+        source = (docs / entry["src"]).resolve()
+        if include_target in files:
+            msg = f"Include target already exists: {include_target}"
+            raise BuildFailedError(msg)
+        if not source.is_file():
+            msg = f"Included file not found: {source}"
+            raise BuildFailedError(msg)
+        files[include_target] = source
+    if any(
+        output == source.resolve() or output in source.resolve().parents
+        for source in files.values()
+    ):
+        msg = "The output directory contains a source file"
+        raise BuildFailedError(msg)
+    files = {
+        path: source
+        for path, source in files.items()
+        if asset_root not in path.parents
+        or path.parts[1] in {"img", "css", "js", "fonts"}
+    }
+    posts: dict[PurePosixPath, blog.Post] = {}
+    listings: dict[PurePosixPath, list[blog.Post]] = {}
+    missing: set[PurePosixPath] = set()
+    if config.blog is not None:
+        for path, source in list(files.items()):
+            if path.parent != blog.POSTS or path.suffix.lower() != ".md":
+                continue
+            post = blog.read_post(path, source)
+            if post.draft and not drafts:
+                missing.add(path)
+                del files[path]
+            else:
+                posts[path] = post
+        ordered = sorted(
+            posts.values(), key=lambda post: (-post.published.toordinal(), post.path)
+        )
+        listings = blog.listings(ordered, config.blog.page_size)
+        if files.keys() & listings.keys():
+            conflict = min(files.keys() & listings.keys())
+            msg = f"Blog listing conflicts with source: {conflict}"
+            raise BuildFailedError(msg)
+    pages = {
+        path
+        for path in files
+        if path.suffix.lower() == ".md" and asset_root not in path.parents
+    }
+    pages.update(listings)
+    locale_link = translation.link if translation else PurePosixPath()
+    if config.content.casefold_urls:
+        locale_link = PurePosixPath(str(locale_link).casefold())
+    outputs = {}
+    for path, source in files.items():
+        if path in pages:
+            route = page_path(
+                path, config.content.remove_prefix, config.content.remove_suffix
+            )
+            outputs[path] = locale_link / route
+        elif asset_root in path.parents and source.is_relative_to(docs / asset_root):
+            outputs[path] = path
+        else:
+            outputs[path] = locale_link / path
+    for path in listings:
+        outputs[path] = locale_link / path.with_suffix(".html")
+    if config.content.casefold_urls:
+        outputs.update(
+            {path: PurePosixPath(str(outputs[path]).casefold()) for path in pages}
+        )
+    # Only index candidates from the same source directory may share an output.
+    indexes: dict[PurePosixPath, PurePosixPath] = {}
+    candidates: dict[PurePosixPath, list[tuple[int, PurePosixPath]]] = {}
+    for path in pages:
+        name = _clean_component(
+            path.stem, path, config.content.remove_prefix, config.content.remove_suffix
+        ).lower()
+        if name in {"index", "readme"}:
+            candidates.setdefault(path.parent, []).append(
+                (0 if name == "index" else 1, path)
+            )
+    skipped: set[PurePosixPath] = set()
+    for group in candidates.values():
+        if len(group) > 1 and any(
+            path in listings or path in posts for _, path in group
+        ):
+            msg = f"Blog page conflicts with a directory index: {group[0][1].parent}"
+            raise BuildFailedError(msg)
+        winner = min(group)[1]
+        for _, path in group:
+            indexes[path] = winner
+            if path != winner:
+                skipped.add(path)
+                outputs[path] = outputs[winner]
+    if config.content.non_ascii_urls != "allow":
+        for path in sorted(pages - skipped):
+            if not str(outputs[path]).isascii():
+                entry = diagnostic(
+                    DiagnosticCode.NON_ASCII_URL,
+                    "Generated URL contains non-ASCII characters: "
+                    f"{outputs[path].parent}/",
+                    source=files.get(path, config.config_stem),
+                    hint="Rename the source or set content.non_ascii_urls to allow.",
+                )
+                if config.content.non_ascii_urls == "error":
+                    entry = replace(entry, severity=Severity.ERROR)
+                collector.add(entry)
+        if collector.has_errors:
+            raise BuildFailedError(collector.render())
+    language = translation.lang if translation else config.i18n.default
+    nav = (
+        translation.nav
+        if translation and translation.nav is not None
+        else content.get("nav")
+    )
+    automatic = nav is None and "nav" not in content
+    if automatic:
+        menu: list[object] = [
+            quote(str(path), safe="/")
+            for path in sorted(pages - skipped - posts.keys() - listings.keys())
+        ]
+        if listings:
+            menu.append({labels(language, translation)["blog"]: str(blog.INDEX)})
+        nav = menu
+    if not isinstance(nav, list):
+        msg = "content.nav must be a list"
+        raise BuildFailedError(msg)
+    return _Locale(
+        translation,
+        language,
+        locale_link,
+        files,
+        pages,
+        outputs,
+        skipped,
+        indexes,
+        missing,
+        nav,
+        automatic,
+        posts,
+        listings,
+        "search.json"
+        if translation is config.default_translation
+        else f"search-{language}.json",
+    )
+
+
+def _fallback(
+    default: _Locale,
+    alternate: _Locale,
+    collector: DiagnosticCollector,
+    *,
+    enabled: bool,
+) -> None:
+    translated = alternate.page_map()
+    for key, path in sorted(default.page_map().items()):
+        if key in translated:
+            if path not in alternate.pages:
+                alternate.outputs[path] = alternate.outputs[translated[key]]
+                alternate.pages.add(path)
+                if path in default.indexes:
+                    alternate.indexes[path] = path
+            continue
+        if path in alternate.missing:
+            continue
+        collector.add(
+            diagnostic(
+                DiagnosticCode.MISSING_TRANSLATION,
+                f"Missing {alternate.language} translation of {path}",
+                source=default.files[path],
+                hint="Add the translated page at the same logical path.",
+            )
+        )
+        if enabled:
+            alternate.outputs[path] = default.outputs[path]
+            alternate.pages.add(path)
+            if path in default.indexes:
+                alternate.indexes[path] = path
+            if alternate.automatic and path not in default.posts:
+                # The automatic menu also exposes the original page.
+                alternate.nav.append(quote(str(path), safe="/"))
+        else:
+            alternate.missing.add(path)
+
+
+@dataclass(slots=True)
+class _Theme:
+    template: Template
+    image_paths: dict[str, PurePosixPath]
+    stylesheets: list[PurePosixPath]
+    scripts: list[PurePosixPath]
+    font_files: list[PurePosixPath]
+
+
+def _theme(config: Config, files: dict[PurePosixPath, Path]) -> _Theme:
+    docs = config.content.docs_root
+    asset_root = PurePosixPath(config.content.assets)
+    image_paths = {"favicon": THEME_ASSETS / "favicon.svg"}
+    for name, value in (("logo", config.theme.logo), ("favicon", config.theme.favicon)):
+        if value is not None:
+            image_path = asset_root / "img" / value
+            if image_path not in files:
+                msg = f"theme.{name}: image not found: {docs / image_path}"
+                raise BuildFailedError(msg)
+            image_paths[name] = image_path
+    stylesheets = sorted(
+        path
+        for path in files
+        if asset_root / "css" in path.parents and path.suffix.lower() == ".css"
+    )
+    scripts = sorted(
+        path
+        for path in files
+        if asset_root / "js" in path.parents and path.suffix.lower() == ".js"
+    )
+    font_files = sorted(
+        path
+        for path in files
+        if asset_root / "fonts" in path.parents
+        and path.suffix.lower() in {".woff2", ".woff", ".ttf", ".otf"}
+    )
+    template = Environment(
+        loader=FileSystemLoader(THEME_ROOT), autoescape=select_autoescape(default=True)
+    ).get_template("page.html")
+    return _Theme(template, image_paths, stylesheets, scripts, font_files)
+
+
+@dataclass(slots=True)
+class _RenderedSite:
+    sitemap: list[str] = field(default_factory=list)
+    anchors: dict[PurePosixPath, _Anchors] = field(default_factory=dict)
+    references: list[tuple[PurePosixPath, PurePosixPath, str]] = field(
+        default_factory=list
+    )
+
+
+def _render_locale(
+    config: Config,
+    locale: _Locale,
+    theme: _Theme,
+    equivalents: dict[PurePosixPath, list[tuple[DefaultTranslation, PurePosixPath]]],
+    base_url: str | None,
+    staging: Path,
+    site: _RenderedSite,
+) -> None:
+    theme_assets = staging / THEME_ASSETS
+    asset_root = PurePosixPath(config.content.assets)
+    translation = locale.translation
+    pages = locale.pages
+    outputs = locale.outputs
+    indexes = locale.indexes
+    nav = locale.nav
+    ui = labels(locale.language, translation)
+    local_index: list[dict[str, str]] = []
+    pagination = [page for page in locale.listings if page != blog.ARCHIVE]
+    for path, asset in locale.files.items():
+        if path in pages or (
+            locale.translation is not config.default_translation
+            and outputs[path] == path
+        ):
+            continue
+        target = staging / outputs[path]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(asset, target)
+    for path in sorted(locale.published_pages()):
+        target = staging / outputs[path]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        post = locale.posts.get(path)
+        source = locale.files.get(path)
+        text = (
+            post.body if post else source.read_text(encoding="utf-8") if source else ""
+        )
+        extension_configs = dict(config.markdown.extension_config)
+        if config.markdown.mermaid:
+            superfences = dict(extension_configs.get("pymdownx.superfences", {}))
+            superfences["custom_fences"] = [
+                {
+                    "name": "mermaid",
+                    "class": "mermaid",
+                    "format": fence_div_format,
+                }
+            ]
+            extension_configs["pymdownx.superfences"] = superfences
+        converter = markdown.Markdown(
+            extension_configs=extension_configs,
+            extensions=[
+                *config.markdown.extensions,
+                _LinkExtension(
+                    path,
+                    pages,
+                    outputs,
+                    translation.path if translation else None,
+                    asset_root,
+                    locale.missing,
+                ),
+            ],
+        )
+        html = converter.convert(text)
+        title = next(
+            (
+                line.lstrip("# ").strip()
+                for line in text.splitlines()
+                if line.startswith("# ")
+            ),
+            path.stem,
+        )
+        if post:
+            title = post.title
+        if path in locale.listings:
+            title = ui["archive"] if path == blog.ARCHIVE else ui["blog"]
+        url = locale.url(path)
+        site.sitemap.append(url)
+        if path not in locale.listings:
+            local_index.append(
+                {
+                    "title": title,
+                    "text": text if not post else f"{post.description}\n{text}",
+                    "url": url,
+                    "lang": locale.language,
+                    "kind": "post" if post else "page",
+                }
+            )
+        breadcrumbs: list[tuple[str, str | None]] = []
+        navigation = _navigation(
+            nav,
+            pages,
+            path,
+            outputs,
+            indexes if "nav.index_pages" in config.theme.features else {},
+            breadcrumbs,
+            locale.missing,
+        )
+        site.anchors[outputs[path]] = _Anchors(html)
+        site.references.extend(
+            (path, outputs[path], href) for href in site.anchors[outputs[path]].links
+        )
+        site.references.extend(
+            (PurePosixPath(config.config_stem.as_posix()), outputs[path], href)
+            for href in _Anchors(navigation).links
+        )
+        key = outputs[path].relative_to(locale.link)
+        links = [
+            (language, _relative_url(outputs[path], target))
+            for language, target in equivalents.get(key, [])
+        ]
+        listing = locale.listings.get(path)
+        number = pagination.index(path) if path in pagination else -1
+        rendered = theme.template.render(
+            ui=ui,
+            index_file=locale.index_file,
+            direction=direction(locale.language),
+            equivalents=links,
+            post=post,
+            listing=listing,
+            archive=path == blog.ARCHIVE,
+            blog_url=_relative_url(outputs[path], outputs[blog.INDEX])
+            if locale.listings
+            else None,
+            archive_url=_relative_url(outputs[path], outputs[blog.ARCHIVE])
+            if locale.listings
+            else None,
+            post_urls={
+                item.path: _relative_url(outputs[path], outputs[item.path])
+                for item in listing or []
+            },
+            previous=_relative_url(outputs[path], outputs[pagination[number - 1]])
+            if number > 0
+            else None,
+            following=_relative_url(outputs[path], outputs[pagination[number + 1]])
+            if 0 <= number < len(pagination) - 1
+            else None,
+            feed_url=quote(
+                posixpath.relpath(
+                    str(locale.link / blog.FEED), str(outputs[path].parent)
+                ),
+                safe="/",
+            )
+            if base_url is not None and locale.listings
+            else None,
+            title=title,
+            theme_url=quote(
+                posixpath.relpath(str(THEME_ASSETS), str(outputs[path].parent)),
+                safe="/",
+            ),
+            toc=Markup(getattr(converter, "toc", ""))  # noqa: S704
+            if getattr(converter, "toc_tokens", [])
+            else "",
+            mermaid=config.markdown.mermaid and '<div class="mermaid">' in html,
+            font_css=Markup(  # noqa: S704
+                _font_css(
+                    config.theme.text,
+                    config.theme.code,
+                    theme.font_files,
+                    outputs[path],
+                )
+            ),
+            site_name=config.site.name,
+            features=config.theme.features,
+            page_description=post.description if post else config.site.description,
+            description=config.site.description,
+            author=config.site.author,
+            copyright=config.site.copyright,
+            repo=config.repo,
+            repo_icon=config.theme.icons.get("repo"),
+            edit_url=_edit_url(
+                config.repo, config.content.docs_root, source, config.resolution_root
+            )
+            if source
+            else None,
+            breadcrumbs=breadcrumbs or [(title, None)],
+            canonical=urljoin(base_url, url) if base_url is not None else None,
+            language=locale.language,
+            logo=(
+                quote(
+                    posixpath.relpath(
+                        str(theme.image_paths["logo"]), str(outputs[path].parent)
+                    ),
+                    safe="/",
+                )
+                if "logo" in theme.image_paths
+                else None
+            ),
+            favicon=quote(
+                posixpath.relpath(
+                    str(theme.image_paths["favicon"]), str(outputs[path].parent)
+                ),
+                safe="/",
+            ),
+            stylesheets=[
+                quote(
+                    posixpath.relpath(str(asset), str(outputs[path].parent)),
+                    safe="/",
+                )
+                for asset in theme.stylesheets
+            ],
+            scripts=[
+                quote(
+                    posixpath.relpath(str(asset), str(outputs[path].parent)),
+                    safe="/",
+                )
+                for asset in theme.scripts
+            ],
+            navigation=Markup(navigation),  # noqa: S704
+            content=Markup(html),  # noqa: S704
+        )
+        target.write_text(rendered, encoding="utf-8", newline="\n")
+    (theme_assets / locale.index_file).write_text(
+        json.dumps(local_index, ensure_ascii=False, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    if base_url is not None and locale.listings:
+        feed_path = locale.link / blog.FEED
+        (staging / feed_path).write_bytes(
+            blog.feed(
+                config.site.name,
+                locale.language,
+                config.site.author or config.site.name,
+                urljoin(base_url, quote(str(feed_path), safe="/")),
+                urljoin(base_url, locale.url(blog.INDEX)),
+                locale.listings[blog.ARCHIVE],
+                {path: urljoin(base_url, locale.url(path)) for path in locale.posts},
+            )
+        )
+
+
 def build(
-    config: Config, data: object, collector: DiagnosticCollector | None = None
+    config: Config,
+    data: object,
+    collector: DiagnosticCollector | None = None,
+    *,
+    drafts: bool = False,
 ) -> None:
     if collector is None:
         collector = DiagnosticCollector()
@@ -561,123 +1122,40 @@ def build(
         msg = f"Refusing to replace unmarked output directory: {output}"
         raise BuildFailedError(msg)
 
-    translation = config.default_translation
-    content_root = docs if translation is None else (docs / translation.path).resolve()
-    if not content_root.is_relative_to(docs) or not content_root.is_dir():
-        msg = f"Default translation directory not found or outside docs: {content_root}"
-        raise BuildFailedError(msg)
-    files = {
-        PurePosixPath(p.relative_to(content_root).as_posix()): p
-        for p in sorted(content_root.rglob("*"), key=lambda path: path.as_posix())
-        if p.is_file()
-        and not any(part.startswith(".") for part in p.relative_to(content_root).parts)
-    }
-    if translation is not None:
-        asset_dir = docs / config.content.assets
-        # Assets are shared at the root of the documentation tree.
-        for p in sorted(asset_dir.rglob("*"), key=lambda path: path.as_posix()):
-            if p.is_file() and not any(
-                part.startswith(".") for part in p.relative_to(docs).parts
-            ):
-                key = PurePosixPath(p.relative_to(docs).as_posix())
-                if key in files:
-                    msg = f"Shared asset conflicts with translation content: {key}"
-                    raise BuildFailedError(msg)
-                files[key] = p
     content = data.get("content", {}) if isinstance(data, dict) else {}
     if not isinstance(content, dict):
         msg = "content must be a mapping"
         raise BuildFailedError(msg)
-    includes = content.get("include", [])
-    if not isinstance(includes, list):
-        msg = "content.include must be a list"
-        raise BuildFailedError(msg)
-    for entry in includes:
-        if (
-            not isinstance(entry, dict)
-            or not isinstance(entry.get("src"), str)
-            or not isinstance(entry.get("as"), str)
-        ):
-            msg = "Each content.include entry needs 'src' and 'as' paths"
+    translation = config.default_translation
+    default = _discover(config, content, translation, collector, drafts=drafts)
+    locales = [default]
+    for alternate in config.alternate_translations:
+        root = (docs / alternate.path).resolve()
+        if not root.is_relative_to(docs):
+            msg = f"Translation directory outside docs: {root}"
             raise BuildFailedError(msg)
-        include_target = _safe_path(entry["as"])
-        source = (docs / entry["src"]).resolve()
-        if include_target in files:
-            msg = f"Include target already exists: {include_target}"
-            raise BuildFailedError(msg)
-        if not source.is_file():
-            msg = f"Included file not found: {source}"
-            raise BuildFailedError(msg)
-        files[include_target] = source
-    if any(
-        output == source.resolve() or output in source.resolve().parents
-        for source in files.values()
-    ):
-        msg = "The output directory contains a source file"
-        raise BuildFailedError(msg)
-    asset_root = PurePosixPath(config.content.assets)
-    files = {
-        path: source
-        for path, source in files.items()
-        if asset_root not in path.parents
-        or path.parts[1] in {"img", "css", "js", "fonts"}
-    }
-    pages = {
-        path
-        for path in files
-        if path.suffix.lower() == ".md" and asset_root not in path.parents
-    }
-    locale_link = translation.link if translation else PurePosixPath()
-    if config.content.casefold_urls:
-        locale_link = PurePosixPath(str(locale_link).casefold())
-    outputs = {
-        path: locale_link
-        / page_path(path, config.content.remove_prefix, config.content.remove_suffix)
-        if path in pages
-        else path
-        for path in files
-    }
-    if config.content.casefold_urls:
-        outputs.update(
-            {path: PurePosixPath(str(outputs[path]).casefold()) for path in pages}
-        )
-    # Only index candidates from the same source directory may share an output.
-    indexes: dict[PurePosixPath, PurePosixPath] = {}
-    candidates: dict[PurePosixPath, list[tuple[int, PurePosixPath]]] = {}
-    for path in pages:
-        name = _clean_component(
-            path.stem, path, config.content.remove_prefix, config.content.remove_suffix
-        ).lower()
-        if name in {"index", "readme"}:
-            candidates.setdefault(path.parent, []).append(
-                (0 if name == "index" else 1, path)
-            )
-    skipped: set[PurePosixPath] = set()
-    for group in candidates.values():
-        winner = min(group)[1]
-        for _, path in group:
-            indexes[path] = winner
-            if path != winner:
-                skipped.add(path)
-                outputs[path] = outputs[winner]
-    published = [
-        output_path for path, output_path in outputs.items() if path not in skipped
-    ]
-    if config.content.non_ascii_urls != "allow":
-        for path in sorted(pages - skipped):
-            if not str(outputs[path]).isascii():
-                entry = diagnostic(
-                    DiagnosticCode.NON_ASCII_URL,
-                    "Generated URL contains non-ASCII characters: "
-                    f"{outputs[path].parent}/",
-                    source=files[path],
-                    hint="Rename the source or set content.non_ascii_urls to allow.",
+        if not root.is_dir():
+            collector.add(
+                diagnostic(
+                    DiagnosticCode.MISSING_TRANSLATION,
+                    f"Missing {alternate.lang} translation directory: {root}",
+                    source=config.config_stem,
                 )
-                if config.content.non_ascii_urls == "error":
-                    entry = replace(entry, severity=Severity.ERROR)
-                collector.add(entry)
-        if collector.has_errors:
-            raise BuildFailedError(collector.render())
+            )
+            continue
+        locale = _discover(config, content, alternate, collector, drafts=drafts)
+        _fallback(default, locale, collector, enabled=config.i18n.fallback)
+        locales.append(locale)
+    if collector.has_errors:
+        raise BuildFailedError(collector.render())
+    files = default.files
+    locale_link = default.link
+    published = [
+        locale.outputs[path]
+        for locale in locales
+        for path in (locale.files.keys() | locale.listings.keys()) - locale.skipped
+        if locale is default or locale.outputs[path] != path
+    ]
     if len(set(published)) != len(published) or PurePosixPath(MARKER) in published:
         msg = "Multiple inputs would produce the same output path"
         raise BuildFailedError(msg)
@@ -695,205 +1173,71 @@ def build(
     if bool(config.site.url) and PurePosixPath("sitemap.xml") in published:
         msg = "Output path conflicts with the generated sitemap: sitemap.xml"
         raise BuildFailedError(msg)
-    base_url = config.site.url.rstrip("/") + "/" if bool(config.site.url) else None
+    base_url = (
+        config.site.url.rstrip("/") + "/" if config.site.url is not None else None
+    )
     generated = [
         PurePosixPath(MARKER),
         not_found,
-        THEME_ASSETS / "search.json",
+        *(THEME_ASSETS / locale.index_file for locale in locales),
         *(THEME_ASSETS / path.name for path in (THEME_ROOT / "assets").iterdir()),
     ]
-    if bool(base_url):
+    if base_url is not None:
         generated.append(PurePosixPath("sitemap.xml"))
+        if config.blog is not None:
+            generated.extend(locale.link / blog.FEED for locale in locales)
     if translation is not None:
-        if PurePosixPath("index.html") in published:
+        if (
+            PurePosixPath("index.html") in published
+            or PurePosixPath("index.html") in files
+        ):
             msg = "The default translation redirect conflicts with an output file"
             raise BuildFailedError(msg)
         generated.append(PurePosixPath("index.html"))
     _validate_portable_outputs(published + generated)
-    image_paths = {"favicon": THEME_ASSETS / "favicon.svg"}
-    for name, value in (("logo", config.theme.logo), ("favicon", config.theme.favicon)):
-        if value is not None:
-            image_path = asset_root / "img" / value
-            if image_path not in files:
-                msg = f"theme.{name}: image not found: {docs / image_path}"
-                raise BuildFailedError(msg)
-            image_paths[name] = image_path
-    favicon_path = quote(str(image_paths["favicon"]), safe="/")
-    stylesheets = sorted(
-        path
-        for path in files
-        if asset_root / "css" in path.parents and path.suffix.lower() == ".css"
-    )
-    scripts = sorted(
-        path
-        for path in files
-        if asset_root / "js" in path.parents and path.suffix.lower() == ".js"
-    )
-    font_files = sorted(
-        path
-        for path in files
-        if asset_root / "fonts" in path.parents
-        and path.suffix.lower() in {".woff2", ".woff", ".ttf", ".otf"}
-    )
-    nav = content.get(
-        "nav", [quote(str(path), safe="/") for path in sorted(pages - skipped)]
-    )
-    if not pages:
-        _navigation(nav, pages, PurePosixPath("index.md"))
-    template = Environment(
-        loader=FileSystemLoader(THEME_ROOT), autoescape=select_autoescape(default=True)
-    ).get_template("page.html")
+    theme = _theme(config, files)
+    favicon_path = quote(str(theme.image_paths["favicon"]), safe="/")
+    equivalents: dict[
+        PurePosixPath, list[tuple[DefaultTranslation, PurePosixPath]]
+    ] = {}
+    for locale in locales:
+        if locale.translation:
+            for key, path in locale.page_map().items():
+                equivalents.setdefault(key, []).append(
+                    (locale.translation, locale.outputs[path])
+                )
+    for locale in locales:
+        if not locale.pages:
+            _navigation(
+                locale.nav,
+                locale.pages,
+                PurePosixPath("index.md"),
+                missing=locale.missing,
+            )
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".neon-build-", dir=output.parent) as tmp:
         staging = Path(tmp) / "site"
         staging.mkdir()
         theme_assets = staging / THEME_ASSETS
         shutil.copytree(THEME_ROOT / "assets", theme_assets)
-        search_index: list[dict[str, str]] = []
-        anchors: dict[PurePosixPath, _Anchors] = {}
-        references: list[tuple[PurePosixPath, PurePosixPath, str]] = []
-        for path, source in files.items():
-            if path in skipped:
-                continue
-            target = staging / outputs[path]
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if path not in pages:
-                shutil.copyfile(source, target)
-                continue
-            text = source.read_text(encoding="utf-8")
-            extension_configs = dict(config.markdown.extension_config)
-            if config.markdown.mermaid:
-                superfences = dict(extension_configs.get("pymdownx.superfences", {}))
-                superfences["custom_fences"] = [
-                    {"name": "mermaid", "class": "mermaid", "format": fence_div_format}
-                ]
-                extension_configs["pymdownx.superfences"] = superfences
-            converter = markdown.Markdown(
-                extension_configs=extension_configs,
-                extensions=[
-                    *config.markdown.extensions,
-                    _LinkExtension(
-                        path,
-                        pages,
-                        outputs,
-                        translation.path if translation else None,
-                        asset_root,
-                    ),
-                ],
+        rendered = _RenderedSite()
+        for locale in locales:
+            _render_locale(
+                config, locale, theme, equivalents, base_url, staging, rendered
             )
-            html = converter.convert(text)
-            title = next(
-                (
-                    line.lstrip("# ").strip()
-                    for line in text.splitlines()
-                    if line.startswith("# ")
-                ),
-                path.stem,
-            )
-            search_index.append(
-                {
-                    "title": title,
-                    "text": text,
-                    "url": _relative_url(PurePosixPath("index.html"), outputs[path]),
-                    "lang": translation.lang if translation else config.i18n.default,
-                    "kind": "page",
-                }
-            )
-            breadcrumbs: list[tuple[str, str | None]] = []
-            navigation = _navigation(
-                nav,
-                pages,
-                path,
-                outputs,
-                indexes if "nav.index_pages" in config.theme.features else {},
-                breadcrumbs,
-            )
-            anchors[outputs[path]] = _Anchors(html)
-            references.extend(
-                (path, outputs[path], href) for href in anchors[outputs[path]].links
-            )
-            references.extend(
-                (PurePosixPath(config.config_stem.as_posix()), outputs[path], href)
-                for href in _Anchors(navigation).links
-            )
-            rendered = template.render(
-                title=title,
-                theme_url=quote(
-                    posixpath.relpath(str(THEME_ASSETS), str(outputs[path].parent)),
-                    safe="/",
-                ),
-                toc=Markup(getattr(converter, "toc", ""))  # noqa: S704
-                if getattr(converter, "toc_tokens", [])
-                else "",
-                mermaid=config.markdown.mermaid and '<div class="mermaid">' in html,
-                font_css=Markup(  # noqa: S704
-                    _font_css(
-                        config.theme.text, config.theme.code, font_files, outputs[path]
-                    )
-                ),
-                site_name=config.site.name,
-                features=config.theme.features,
-                description=config.site.description,
-                author=config.site.author,
-                copyright=config.site.copyright,
-                repo=config.repo,
-                repo_icon=config.theme.icons.get("repo"),
-                edit_url=_edit_url(config.repo, docs, source, config.resolution_root),
-                breadcrumbs=breadcrumbs or [(title, None)],
-                canonical=urljoin(base_url, search_index[-1]["url"])
-                if bool(base_url)
-                else None,
-                language=translation.lang if translation else config.i18n.default,
-                logo=(
-                    quote(
-                        posixpath.relpath(
-                            str(image_paths["logo"]), str(outputs[path].parent)
-                        ),
-                        safe="/",
-                    )
-                    if "logo" in image_paths
-                    else None
-                ),
-                favicon=quote(
-                    posixpath.relpath(
-                        str(image_paths["favicon"]), str(outputs[path].parent)
-                    ),
-                    safe="/",
-                ),
-                stylesheets=[
-                    quote(
-                        posixpath.relpath(str(asset), str(outputs[path].parent)),
-                        safe="/",
-                    )
-                    for asset in stylesheets
-                ],
-                scripts=[
-                    quote(
-                        posixpath.relpath(str(asset), str(outputs[path].parent)),
-                        safe="/",
-                    )
-                    for asset in scripts
-                ],
-                navigation=Markup(navigation),  # noqa: S704
-                content=Markup(html),  # noqa: S704
-            )
-            target.write_text(rendered, encoding="utf-8", newline="\n")
-        _check_anchors(anchors, references, collector)
+        _check_anchors(rendered.anchors, rendered.references, collector)
         if collector.has_errors:
             raise BuildFailedError(collector.render())
-        (theme_assets / "search.json").write_text(
-            json.dumps(search_index, ensure_ascii=False, sort_keys=True) + "\n",
-            encoding="utf-8",
-            newline="\n",
-        )
         error_page = staging / not_found
         error_page.parent.mkdir(parents=True, exist_ok=True)
         home = base_url or _relative_url(not_found, PurePosixPath("index.html"))
         favicon_url = (
             urljoin(base_url, favicon_path)
-            if bool(base_url)
+            if base_url is not None
             else quote(
-                posixpath.relpath(str(image_paths["favicon"]), str(not_found.parent)),
+                posixpath.relpath(
+                    str(theme.image_paths["favicon"]), str(not_found.parent)
+                ),
                 safe="/",
             )
         )
@@ -910,10 +1254,10 @@ def build(
             encoding="utf-8",
             newline="\n",
         )
-        if bool(base_url):
+        if base_url is not None:
             locations = "".join(
-                f"<url><loc>{escape(urljoin(base_url, page['url']))}</loc></url>"
-                for page in search_index
+                f"<url><loc>{escape(urljoin(base_url, url))}</loc></url>"
+                for url in rendered.sitemap
             )
             (staging / "sitemap.xml").write_text(
                 '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -923,7 +1267,7 @@ def build(
                 encoding="utf-8",
                 newline="\n",
             )
-        if translation is not None:
+        if config.default_translation is not None:
             redirect = staging / "index.html"
             url = quote(str(locale_link), safe="/") + "/"
             safe_url = escape(url, quote=True)

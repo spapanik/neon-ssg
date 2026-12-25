@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -14,6 +15,7 @@ from dj_settings.lib.exceptions import SettingNotFoundError
 from neon_ssg.lib.coercers import as_bool, as_str
 from neon_ssg.lib.diagnostics import DiagnosticCode, DiagnosticCollector, diagnostic
 from neon_ssg.lib.loader import ENV_NAMESPACE, ConfigSource
+from neon_ssg.lib.locales import labels
 from neon_ssg.lib.validators import absolute_url, non_empty, one_of, within_root
 
 if TYPE_CHECKING:
@@ -77,8 +79,9 @@ _SUPPORTED_KEYS: Final = {
         {"name", "logo", "favicon", "text", "code", "features", "icons"}
     ),
     "markdown": frozenset({"mermaid"}),
-    "i18n": frozenset({"default", "locales"}),
+    "i18n": frozenset({"default", "locales", "fallback"}),
     "translations": frozenset({"default", "alternate"}),
+    "blog": frozenset({"page_size"}),
 }
 
 
@@ -275,6 +278,13 @@ class DefaultTranslation:
     link: PurePosixPath
     path: PurePosixPath
     lang: str
+    nav: list[object] | None = None
+    ui: Mapping[str, str] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class BlogConfig:
+    page_size: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -301,17 +311,13 @@ class Config:
     versions: VersionsConfig
     assets: AssetsConfig
     plugins: tuple[str, ...]
-    """Enabled plugin names, in load order.
-
-    Names only: `plugins` is a mapping keyed by name (§4.2, rule 4), so a
-    plugin's options are addressable at `("plugins", <name>)` and it resolves
-    them itself through the parser (§7.3). Copying them here would be a second
-    copy that could disagree with the one every layer feeds.
-    """
+    """Enabled module names in configuration order."""
 
     config_stem: Path
     resolution_root: Path
     default_translation: DefaultTranslation | None = None
+    alternate_translations: tuple[DefaultTranslation, ...] = ()
+    blog: BlogConfig | None = None
 
 
 class _ScalarResolver:
@@ -510,20 +516,113 @@ def _regex(value: object) -> None:
         raise ValueError(msg) from exc
 
 
-def _default_translation(
-    data: Mapping[str, object], collector: DiagnosticCollector
+def _language_tag(value: object) -> None:
+    if not re.fullmatch(r"[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*", as_str(value)):
+        msg = "must be a language tag such as en-GB"
+        raise ValueError(msg)
+
+
+def _translation_entry(
+    entry: object, key: str, collector: DiagnosticCollector
 ) -> DefaultTranslation | None:
+    if not isinstance(entry, Mapping):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.INVALID_CONFIG_VALUE, f"'{key}' must be a mapping"
+            )
+        )
+        return None
+    values: dict[str, str] = {}
+    fields = ("name", "link", "lang", "path")
+    for field in fields:
+        value = entry.get(field, entry.get("link") if field == "path" else None)
+        if not isinstance(value, str) or not value.strip():
+            collector.add(
+                diagnostic(
+                    DiagnosticCode.INVALID_CONFIG_VALUE,
+                    f"'{key}.{field}' must be a non-empty string",
+                )
+            )
+            continue
+        path = PurePosixPath(value)
+        if field in {"link", "path"} and (
+            path.is_absolute()
+            or not path.parts
+            or "\\" in value
+            or ":" in value
+            or any(part.startswith(".") for part in path.parts)
+        ):
+            collector.add(
+                diagnostic(
+                    DiagnosticCode.INVALID_CONFIG_VALUE,
+                    f"'{key}.{field}' must be a safe relative path",
+                )
+            )
+            continue
+        if field == "lang":
+            try:
+                _language_tag(value)
+            except ValueError as exc:
+                collector.add(
+                    diagnostic(
+                        DiagnosticCode.INVALID_CONFIG_VALUE, f"'{key}.lang' {exc}"
+                    )
+                )
+                continue
+        values[field] = value
+    nav = entry.get("nav")
+    if nav is not None and not isinstance(nav, list):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.INVALID_CONFIG_VALUE, f"'{key}.nav' must be a list"
+            )
+        )
+        return None
+    ui = entry.get("ui", {})
+    if not isinstance(ui, Mapping) or not all(
+        isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in ui.items()
+    ):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.INVALID_CONFIG_VALUE,
+                f"'{key}.ui' must map labels to non-empty strings",
+            )
+        )
+        return None
+    if len(values) != len(fields):
+        return None
+    for label in sorted(ui.keys() - labels("en", None).keys()):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.UNKNOWN_CONFIG_KEY,
+                f"'{key}.ui.{label}' is not a supported theme label",
+            )
+        )
+    return DefaultTranslation(
+        name=values["name"],
+        link=PurePosixPath(values["link"]),
+        path=PurePosixPath(values["path"]),
+        lang=values["lang"],
+        nav=nav,
+        ui=dict(ui),
+    )
+
+
+def _translations(
+    data: Mapping[str, object], collector: DiagnosticCollector
+) -> tuple[DefaultTranslation | None, tuple[DefaultTranslation, ...]]:
     translations = data.get("translations")
     if translations is None:
-        return None
+        return None, ()
     if not isinstance(translations, Mapping):
         collector.add(
             diagnostic(
                 DiagnosticCode.INVALID_CONFIG_VALUE, "'translations' must be a mapping"
             )
         )
-        return None
+        return None, ()
     defaults = translations.get("default")
+    default = None
     if (
         not isinstance(defaults, list)
         or len(defaults) != 1
@@ -535,47 +634,63 @@ def _default_translation(
                 "'translations.default' must contain exactly one entry",
             )
         )
-        return None
-    entry = defaults[0]
-    values: dict[str, str] = {}
-    for field in ("name", "link", "lang", "path"):
-        value = entry.get(field, entry.get("link") if field == "path" else None)
-        if not isinstance(value, str) or not value.strip():
-            collector.add(
-                diagnostic(
-                    DiagnosticCode.INVALID_CONFIG_VALUE,
-                    f"'translations.default.{field}' must be a non-empty string",
-                )
+    else:
+        default = _translation_entry(defaults[0], "translations.default", collector)
+    alternate = translations.get("alternate", [])
+    if not isinstance(alternate, list):
+        collector.add(
+            diagnostic(
+                DiagnosticCode.INVALID_CONFIG_VALUE,
+                "'translations.alternate' must be a list",
             )
-        else:
-            values[field] = value
-    for field in ("link", "path"):
-        if field in values:
-            value = values[field]
-            path = PurePosixPath(value)
-            if (
-                path.is_absolute()
-                or not path.parts
-                or ".." in path.parts
-                or "\\" in value
-                or ":" in value
-                or any(part.startswith(".") for part in path.parts)
-            ):
+        )
+        return default, ()
+    locales = [default] if default is not None else []
+    others = []
+    for index, entry in enumerate(alternate):
+        key = f"translations.alternate[{index}]"
+        locale = _translation_entry(entry, key, collector)
+        if locale is None:
+            continue
+        for previous in locales:
+            if locale.lang.casefold() == previous.lang.casefold():
                 collector.add(
                     diagnostic(
                         DiagnosticCode.INVALID_CONFIG_VALUE,
-                        f"'translations.default.{field}' must be a safe relative path",
+                        f"'{key}.lang' duplicates {previous.lang}",
                     )
                 )
-                values.pop(field)
-    if not all(field in values for field in ("name", "link", "path", "lang")):
-        return None
-    return DefaultTranslation(
-        name=values["name"],
-        link=PurePosixPath(values["link"]),
-        path=PurePosixPath(values["path"]),
-        lang=values["lang"],
-    )
+            for field in ("path", "link"):
+                left = PurePosixPath(
+                    unicodedata.normalize("NFC", str(getattr(locale, field))).casefold()
+                )
+                right = PurePosixPath(
+                    unicodedata.normalize(
+                        "NFC", str(getattr(previous, field))
+                    ).casefold()
+                )
+                if left.is_relative_to(right) or right.is_relative_to(left):
+                    collector.add(
+                        diagnostic(
+                            DiagnosticCode.INVALID_CONFIG_VALUE,
+                            f"'{key}.{field}' overlaps {right}",
+                        )
+                    )
+        locales.append(locale)
+        others.append(locale)
+    return default, tuple(others)
+
+
+def _page_size(value: object) -> int:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, str))
+        or not str(value).isdecimal()
+        or int(value) < 1
+    ):
+        msg = "must be a positive integer"
+        raise ValueError(msg)
+    return int(value)
 
 
 def resolve_config(
@@ -701,7 +816,7 @@ def resolve_config(
     )
 
     i18n_default = resolver.setting(
-        "i18n.default", rtype=as_str, default="en", validator=non_empty
+        "i18n.default", rtype=as_str, default="en", validator=_language_tag
     )
     i18n_fallback = resolver.setting("i18n.fallback", rtype=as_bool, default=True)
     locale_codes = _locale_codes(source.parser)
@@ -755,6 +870,14 @@ def resolve_config(
         ),
     )
 
+    default_translation, alternate_translations = _translations(
+        source.parser.data, collector
+    )
+    blog = None
+    if "blog" in source.parser.data:
+        blog = BlogConfig(
+            resolver.setting("blog.page_size", rtype=_page_size, default=10)
+        )
     return Config(
         site=site,
         content=content,
@@ -767,5 +890,7 @@ def resolve_config(
         plugins=(),
         config_stem=source.stem,
         resolution_root=root,
-        default_translation=_default_translation(source.parser.data, collector),
+        default_translation=default_translation,
+        alternate_translations=alternate_translations,
+        blog=blog,
     )
