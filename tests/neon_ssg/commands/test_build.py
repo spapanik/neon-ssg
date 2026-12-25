@@ -568,12 +568,15 @@ def test_navigation_collapses_sections_and_expands_current_path(tmp_path: Path) 
     )
     other = (tmp_path / "site/other/index.html").read_text(encoding="utf-8")
     assert '<a href="./" aria-current="page">Home</a>' in home
-    assert '<details><summary><a href="guide/">Guide</a></summary>' in home
     assert (
-        '<details open><summary><a href="./" aria-current="page">Guide</a></summary>'
-        in guide
+        '<a href="guide/">Guide</a><details><summary aria-label="Guide"></summary>'
+        in home
     )
-    assert '<details open><summary><a href="../../">Guide</a></summary>' in topic
+    assert (
+        '<a href="./" aria-current="page">Guide</a><details open>'
+        '<summary aria-label="Guide"></summary>' in guide
+    )
+    assert '<a href="../../">Guide</a><details open>' in topic
     assert "<details open><summary><span>Advanced</span></summary>" in topic
     assert '<a href="./" aria-current="page">Topic</a>' in topic
     assert '<li><a href="other/">Other</a></li>' in home

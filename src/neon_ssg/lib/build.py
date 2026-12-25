@@ -375,9 +375,17 @@ def _navigation(
                 or 'class="current-section"' in nested
                 else ""
             )
-            result.append(
-                f"<li><details{opened}><summary>{label}</summary>{nested}</details></li>"
-            )
+            if target is None:
+                result.append(
+                    f"<li><details{opened}><summary>{label}</summary>{nested}</details></li>"
+                )
+            else:
+                # The section link and its disclosure need separate focus targets.
+                result.append(
+                    f'<li class="section-index">{label}<details{opened}>'
+                    f'<summary aria-label="{escape(title, quote=True)}"></summary>'
+                    f"{nested}</details></li>"
+                )
         elif isinstance(value, str):
             page_target, query, fragment = _navigation_target(value)
             if missing is not None and page_target in missing:
@@ -918,7 +926,7 @@ def _render_locale(
                 ),
             ],
         )
-        html = converter.convert(text)
+        html = converter.convert(text).replace("<pre>", '<pre tabindex="0">')
         title = next(
             (
                 line.lstrip("# ").strip()

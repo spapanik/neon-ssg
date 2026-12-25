@@ -338,7 +338,7 @@ def test_rich_markdown(site: Config, tmp_path: Path) -> None:
     assert '<details class="tip">' in html
     assert 'class="tabbed-set"' in html
     assert "<table>" in html
-    assert "<pre>" in html
+    assert '<pre tabindex="0">' in html
 
 
 def test_site_metadata(site: Config, tmp_path: Path) -> None:
