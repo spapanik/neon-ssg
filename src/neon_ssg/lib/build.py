@@ -21,6 +21,7 @@ from markupsafe import Markup
 from pymdownx.superfences import fence_div_format
 
 from neon_ssg.lib import blog
+from neon_ssg.lib.annotations import Annotations
 from neon_ssg.lib.diagnostics import (
     DiagnosticCode,
     DiagnosticCollector,
@@ -943,6 +944,10 @@ def _render_locale(
                 ),
             ],
         )
+        if source is not None and "code.annotate" in config.theme.features:
+            converter.treeprocessors.register(
+                Annotations(converter, source, ui["annotation"]), "neon_annotations", 1
+            )
         html = converter.convert(text).replace("<pre>", '<pre tabindex="0">')
         title = next(
             (

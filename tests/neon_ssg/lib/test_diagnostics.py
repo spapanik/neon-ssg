@@ -23,6 +23,7 @@ ERROR_CODES = frozenset(
         DiagnosticCode.SNIPPET_OUTSIDE_ROOT,
         DiagnosticCode.UNSAFE_OUTPUT_DIR,
         DiagnosticCode.PLUGIN_FAILED,
+        DiagnosticCode.INVALID_ANNOTATION,
         DiagnosticCode.INVALID_CONFIG_VALUE,
     }
 )

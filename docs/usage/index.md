@@ -420,8 +420,8 @@ available when JavaScript or the search index is unavailable.
 
 ## Rich Markdown
 
-Fenced code blocks provide a copy icon in the top corner when JavaScript is
-available.
+With `code.copy`, fenced code blocks provide a copy icon in the top corner
+when JavaScript is available.
 When clipboard access fails, the code is selected for manual copying.
 Code blocks and tables scroll horizontally on small screens.
 
@@ -431,6 +431,33 @@ Other built-in extensions retain their normal Markdown output.
 Enable `content.tooltips` to display title attributes, including Markdown
 abbreviation definitions, on hover or keyboard focus. With JavaScript
 disabled, the original title attributes remain available.
+
+### Code annotations
+
+Enable `code.annotate` to connect comments in highlighted code to explanations
+in an ordered list immediately after the fence. Use a separate numbered
+comment for each note. For example, in Python use `# (1)!` and in JavaScript
+use `// (1)!`.
+
+````markdown
+```python
+name = "Ada"  # (1)!
+print(name)  # (2)!
+```
+
+1. **Choose a name** for the greeting.
+2. Display the value.
+
+    - Try another name.
+    - Run the example again.
+````
+
+Numbers start at 1 for each block and must match the notes exactly. A missing
+list, duplicate marker or unmatched number fails the build with the source
+path. Notes support normal Markdown, including links and nested lists.
+The numbered links work with a keyboard, touch and JavaScript disabled.
+Copying the code excludes the markers and explanations. With the feature
+disabled, the comments and list render as ordinary Markdown.
 
 ## Site identity and deployment
 
@@ -472,7 +499,8 @@ error-page path; repository URL, name, provider, branch and edit path;
 theme logo, favicon, fonts, repository icon and features; Markdown Mermaid;
 languages, fallback, translated navigation and theme labels, blog pagination
 and [plugins](plugins.md).
-The theme feature list can enable `search`, `code.copy`, `nav.index_pages`,
+The theme feature list can enable `search`, `code.copy`, `code.annotate`,
+`nav.index_pages`,
 `nav.breadcrumbs`, `nav.back_to_top`, `nav.tracking`, `toc.follow` and
 `content.tooltips`. Omitting the list enables search, code copying and
 navigation index pages.

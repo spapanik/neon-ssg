@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 
 _LABELS = {
     "en": {
+        "annotation": "Annotation",
         "skip": "Skip to content",
         "search": "Search documentation",
         "searching": "Searching…",
@@ -38,6 +39,7 @@ _LABELS = {
         "feed": "Atom feed",
     },
     "fr": {
+        "annotation": "Annotation",
         "skip": "Aller au contenu",
         "search": "Rechercher dans la documentation",
         "searching": "Recherche…",
@@ -67,6 +69,7 @@ _LABELS = {
         "feed": "Flux Atom",
     },
     "el": {
+        "annotation": "Σημείωση",
         "skip": "Μετάβαση στο περιεχόμενο",
         "search": "Αναζήτηση στην τεκμηρίωση",
         "searching": "Αναζήτηση…",
@@ -96,6 +99,7 @@ _LABELS = {
         "feed": "Ροή Atom",
     },
     "ar": {
+        "annotation": "ملاحظة",
         "skip": "تخطّ إلى المحتوى",
         "search": "بحث في التوثيق",
         "searching": "جارٍ البحث…",

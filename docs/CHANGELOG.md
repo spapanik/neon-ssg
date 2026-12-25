@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+### Added
+
+- Link numbered code comments to Markdown explanations with `code.annotate`.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

@@ -35,6 +35,7 @@ class DiagnosticCode(StrEnum):
     SNIPPET_OUTSIDE_ROOT = "snippet-outside-root"
     UNSAFE_OUTPUT_DIR = "unsafe-output-dir"
     PLUGIN_FAILED = "plugin-failed"
+    INVALID_ANNOTATION = "invalid-annotation"
     INVALID_CONFIG_VALUE = "invalid-config-value"
     UNKNOWN_CONFIG_KEY = "unknown-config-key"
     MISSING_STEMMER = "missing-stemmer"
@@ -50,6 +51,7 @@ DEFAULT_SEVERITIES: Final[Mapping[DiagnosticCode, Severity]] = {
     DiagnosticCode.SNIPPET_OUTSIDE_ROOT: Severity.ERROR,
     DiagnosticCode.UNSAFE_OUTPUT_DIR: Severity.ERROR,
     DiagnosticCode.PLUGIN_FAILED: Severity.ERROR,
+    DiagnosticCode.INVALID_ANNOTATION: Severity.ERROR,
     DiagnosticCode.INVALID_CONFIG_VALUE: Severity.ERROR,
     DiagnosticCode.UNKNOWN_CONFIG_KEY: Severity.WARNING,
     DiagnosticCode.MISSING_STEMMER: Severity.WARNING,

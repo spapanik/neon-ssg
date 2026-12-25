@@ -173,3 +173,29 @@ main details > summary { cursor: pointer; font-weight: 700; }
 .post-list time, .post-header time { color: var(--muted); margin-inline-end: .5rem; }
 .post-list p { margin-block: .3rem; }
 .post-header h1 { margin-block-start: .5rem; }
+
+.code-annotation {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.65rem;
+    min-height: 1.65rem;
+    padding-inline: .35rem;
+    border-radius: 1rem;
+    background: var(--accent);
+    color: var(--surface);
+    font-weight: 700;
+    text-decoration: none;
+    vertical-align: middle;
+}
+.code-annotation::before { content: attr(data-number); }
+.code-annotations { padding-inline-start: 2rem; }
+.code-annotations > li { padding: .3rem .6rem; scroll-margin-block: 1rem; }
+.code-annotations > li::marker { color: var(--accent); font-weight: 700; }
+.code-annotations > li:target {
+    background: var(--accent-surface);
+    border-radius: var(--radius);
+}
+@media (pointer: coarse) {
+    .code-annotation { min-width: 2.75rem; min-height: 2.75rem; }
+}
