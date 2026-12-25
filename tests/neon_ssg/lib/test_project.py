@@ -101,6 +101,8 @@ def test_worker_environment_identity(tmp_path: Path) -> None:
 
 
 def test_windows_environment_executables(tmp_path: Path) -> None:
+    with patch("neon_ssg.lib.project.os.name", "posix"):
+        assert _venv_executable(tmp_path, "pip3") == tmp_path / "bin/pip3"
     with patch("neon_ssg.lib.project.os.name", "nt"):
         assert _venv_executable(tmp_path, "pip3") == tmp_path / "Scripts/pip3.exe"
 
