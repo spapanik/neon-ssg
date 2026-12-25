@@ -23,10 +23,11 @@ actual behaviour. Do not implement the entire roadmap for an unrelated task.
 
 - Implement the generator in Python. Do not introduce Rust, Wasm or native plugin
   interfaces without a demonstrated need and an explicit architectural decision.
-- Use `uv` for dependency management, a committed `uv.lock`, a `src/` layout,
-  Ruff for linting and formatting, `ty` for type checking, and pytest for tests.
-- Retain the existing mypy check in CI alongside `ty`. Respect the configured
-  Ruff, pytest and coverage settings when changing code.
+- Use `uv` for dependency management, a `src/` layout, Ruff for linting and
+  formatting, and pytest for tests. Use `ty` as the sole type checker locally
+  and in CI. Respect the configured Ruff, pytest and coverage settings.
+- Commit lockfiles only for deployments. Keep the generator's `uv.lock` local
+  and ignored by Git. Deployed sites should commit their own `uv.lock`.
 - Declare the supported Python versions in `pyproject.toml`; do not invent a
   minimum version in documentation that differs from the package metadata.
 - Support development and execution on Linux, macOS and Windows. Use portable
@@ -242,7 +243,7 @@ Do not add pre-commit hooks. Keep checks runnable directly and in CI.
 Use the repository's configured checks; the intended baseline is:
 
 ```sh
-uv sync --locked --group dev
+uv sync --group dev
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check
