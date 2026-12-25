@@ -151,6 +151,7 @@ class _Links(Treeprocessor):
         source_prefix: PurePosixPath | None = None,
         asset_root: PurePosixPath | None = None,
         missing: set[PurePosixPath] | None = None,
+        includes: dict[PurePosixPath, PurePosixPath] | None = None,
     ) -> None:
         super().__init__()
         self.origin = origin
@@ -159,6 +160,7 @@ class _Links(Treeprocessor):
         self.source_prefix = source_prefix
         self.asset_root = asset_root
         self.missing = missing or set()
+        self.includes = includes or {}
 
     def run(self, root: Element) -> None:
         for element in root.iter():
@@ -185,6 +187,7 @@ class _Links(Treeprocessor):
             path = PurePosixPath(
                 posixpath.normpath(str(self.origin.parent / unquote(parts.path)))
             )
+            path = self.includes.get(path, path)
             if path not in self.outputs and self.source_prefix and self.asset_root:
                 shared = PurePosixPath(
                     posixpath.normpath(str(self.source_prefix / path))
@@ -237,6 +240,7 @@ class _LinkExtension(Extension):
         source_prefix: PurePosixPath | None = None,
         asset_root: PurePosixPath | None = None,
         missing: set[PurePosixPath] | None = None,
+        includes: dict[PurePosixPath, PurePosixPath] | None = None,
     ) -> None:
         super().__init__()
         self.origin = origin
@@ -245,6 +249,7 @@ class _LinkExtension(Extension):
         self.source_prefix = source_prefix
         self.asset_root = asset_root
         self.missing = missing or set()
+        self.includes = includes
 
     def extendMarkdown(self, md: markdown.Markdown) -> None:  # noqa: N802
         md.treeprocessors.register(
@@ -255,6 +260,7 @@ class _LinkExtension(Extension):
                 self.source_prefix,
                 self.asset_root,
                 self.missing,
+                self.includes,
             ),
             "neon_links",
             5,
@@ -559,6 +565,7 @@ class _Locale:
     skipped: set[PurePosixPath]
     indexes: dict[PurePosixPath, PurePosixPath]
     missing: set[PurePosixPath]
+    includes: dict[PurePosixPath, PurePosixPath]
     nav: list[object]
     automatic: bool
     posts: dict[PurePosixPath, blog.Post]
@@ -615,6 +622,7 @@ def _discover(
     if not isinstance(includes, list):
         msg = "content.include must be a list"
         raise BuildFailedError(msg)
+    include_paths: dict[PurePosixPath, PurePosixPath] = {}
     for entry in includes:
         if (
             not isinstance(entry, dict)
@@ -632,6 +640,13 @@ def _discover(
             msg = f"Included file not found: {source}"
             raise BuildFailedError(msg)
         files[include_target] = source
+        # A link written against the repository layout follows the explicit
+        # include, even when its published name or directory has changed.
+        original = PurePosixPath(
+            posixpath.relpath(source.as_posix(), content_root.as_posix())
+        )
+        if original not in files:
+            include_paths.setdefault(original, include_target)
     if any(
         output == source.resolve() or output in source.resolve().parents
         for source in files.values()
@@ -758,6 +773,7 @@ def _discover(
         skipped,
         indexes,
         missing,
+        include_paths,
         nav,
         automatic,
         posts,
@@ -923,6 +939,7 @@ def _render_locale(
                     translation.path if translation else None,
                     asset_root,
                     locale.missing,
+                    locale.includes,
                 ),
             ],
         )

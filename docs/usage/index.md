@@ -86,7 +86,8 @@ content:
 ```
 
 The `src` path is relative to the documentation directory and `as` is a
-relative path within the documentation tree.
+relative path within the documentation tree. Links to the original file
+follow the include to its published URL, even under a deployment subpath.
 
 ## Local preview
 

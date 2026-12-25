@@ -127,14 +127,26 @@ def test_failed_build_preserves_previous_output(tmp_path: Path) -> None:
 def test_include_source_is_relative_to_docs_directory(tmp_path: Path) -> None:
     (tmp_path / "manual").mkdir()
     (tmp_path / "LICENSE.md").write_text("# Licence\n", encoding="utf-8")
+    (tmp_path / "cookbook.yaml").write_text("recipe: example", encoding="utf-8")
+    (tmp_path / "manual/guide").mkdir()
+    (tmp_path / "manual/guide/index.md").write_text(
+        "[Recipe](../../cookbook.yaml) [Licence](../../LICENSE.md) [Here](index.md)",
+        encoding="utf-8",
+    )
     (tmp_path / ".neon/ssg.yaml").write_text(
         "content:\n  docs_root: manual\n  include:\n"
         "    - src: ../LICENSE.md\n      as: LICENSE.md\n"
+        "    - src: ../cookbook.yaml\n      as: files/recipes.yaml\n"
+        "    - src: guide/index.md\n      as: copy/index.md\n"
         "  nav:\n    - Licence: LICENSE.md\n",
         encoding="utf-8",
     )
     with chdir(tmp_path):
         BuildCommand(verbosity=0).run()
+    guide = (tmp_path / "site/guide/index.html").read_text(encoding="utf-8")
+    assert 'href="../files/recipes.yaml"' in guide
+    assert 'href="../license/"' in guide
+    assert 'href="./">Here</a>' in guide
     assert '<h1 id="licence">Licence</h1>' in (
         tmp_path / "site" / "license" / "index.html"
     ).read_text(encoding="utf-8")
